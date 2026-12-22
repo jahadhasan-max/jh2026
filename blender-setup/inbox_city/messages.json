@@ -1,0 +1,18 @@
+[
+ ["Text","Dana R.","Are you open Sunday?","Reply drafted"],
+ ["Mail","Invoice 1042","14 days past due","Reminder drafted"],
+ ["Calendar","Reschedule","Can I move my 9:30?","New time suggested"],
+ ["Review","2 stars","“Nobody called me back.”","Reply drafted"],
+ ["Text","Unknown number","How much for 40 people?","Quote drafted"],
+ ["Mail","Supplier","Did you get my last email?","Reply drafted"],
+ ["Voicemail","Voicemail","Missed call, 6:12 PM","Written up for you"],
+ ["Text","Marcus","Do you do gluten-free?","Reply drafted"],
+ ["Mail","Website form","Still waiting to hear back","Follow-up drafted"],
+ ["Calendar","Tomorrow","Double-booked at 2:00","Conflict flagged"],
+ ["Text","Priya","Can you resend the link?","Reply drafted"],
+ ["Mail","Receipts","31 to sort","Sorted for review"],
+ ["Task","Overdue","Post something this week","Draft ready"],
+ ["Text","Leo","Any update on my order?","Update drafted"],
+ ["Mail","Payroll","Hours due by Friday","Checklist ready"],
+ ["Review","New question","Is there parking?","Answer drafted"]
+]
