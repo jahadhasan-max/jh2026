@@ -88,8 +88,10 @@ estimate. 1080p costs about 2.2× as much; motion blur about 2×.
 ## Animation techniques that work
 
 - **Keyframes:** use `ak.key(obj, "location" | "rotation_euler" | "scale" | "color" | ..., frame, value, "BEZIER"|"LINEAR"|"CONSTANT")`.
-  It sets the interpolation through user preferences, because Blender 5's layered
-  actions moved F-curves (`action.fcurves` is gone).
+  It writes the interpolation onto the key itself (`ak.set_interp`), through Blender 5's
+  layered actions (`action.fcurves` is gone). The new-keyframe preference is ignored for
+  scripted inserts. The film in `claude_birth/` was rendered before this was fixed, so all
+  its keys were BEZIER; rebuilding it now gives slightly different motion.
 - **Per-object animated colour and glow from one shared material:**
   `ak.object_color_material(k_emit)`. Keyframe `obj.color = (r, g, b, glow)`;
   alpha × k_emit is the emission strength. This drove the cooling voxels, the

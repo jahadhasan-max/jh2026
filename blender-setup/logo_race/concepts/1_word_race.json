@@ -1,0 +1,43 @@
+{
+  "id": "1_word_race", "title": "The Big Race", "set": "stadium", "view": "Khronos PBR Neutral", "exposure": -0.12,
+  "logline": "The four words of the name race each other, and only make sense when they finish together.",
+  "cast": {
+    "AI":       {"kind": "word", "role": "The quick one", "txt": "AI", "color": "2f8f6b", "size": 1.35, "eye": 0.23, "iris": "d98a4e", "skin": "1f5a45"},
+    "IS":       {"kind": "word", "role": "The nervous one", "txt": "IS", "color": "f2a25f", "size": 1.25, "eye": 0.21, "iris": "5a3a86", "skin": "c97a3b"},
+    "THE":      {"kind": "word", "role": "The polite one", "txt": "THE", "color": "fbf3e2", "size": 1.1, "eye": 0.21, "iris": "3d7fa8", "skin": "8fa3b5", "lid": "e6d8b4", "shoe2": "3d7fa8"},
+    "BUSINESS": {"kind": "word", "role": "The big one, four legs", "txt": "BUSINESS", "color": "c4532c", "size": 1.0, "legs": 4, "eye": 0.25, "iris": "6b4a2a", "skin": "8f3517"}
+  },
+  "shots": [
+    {"id": "marks", "frames": 48, "still": 0.55, "title": "On your marks",
+     "camera": {"lens": 32, "fstop": 5, "keys": [[[-5.2, 15.4, 0.8], [-0.9, 23.8, 1.25]], [[-1.6, 14.8, 0.8], [0.4, 23.8, 1.25]]]},
+     "cast": {"AI": {"action": "crouch", "expr": "smirk", "from": [-4.1, 23.9, 0], "look": [38, 0]}, "IS": {"action": "crouch", "expr": "scared", "from": [-2.2, 23.9, 0], "phase": 0.3},
+              "THE": {"action": "crouch", "expr": "calm", "from": [-0.1, 23.9, 0], "phase": 0.6}, "BUSINESS": {"action": "crouch", "expr": "focus", "from": [3.1, 23.9, 0], "look": [-34, 0], "phase": 0.8}}},
+    {"id": "go", "frames": 44, "still": 0.42, "title": "They’re off",
+     "camera": {"lens": 26, "fstop": 6, "keys": [[[0.5, 12.6, 0.7], [0.7, 23, 1.6]], [[0.5, 5.6, 0.7], [0.7, 15, 1.6]]]},
+     "cast": {"AI": {"expr": "grin", "from": [-3.9, 22.8, 0], "to": [-3.5, 11.8, 0]}, "IS": {"expr": "scared", "from": [-2.1, 23.2, 0], "to": [-2.0, 12.6, 0], "phase": 0.3, "cad": 2.9},
+              "THE": {"expr": "focus", "from": [-0.1, 23.0, 0], "to": [-0.2, 12.4, 0], "phase": 0.6}, "BUSINESS": {"expr": "focus", "from": [3.0, 22.4, 0], "to": [2.9, 11.0, 0], "phase": 0.1, "cad": 2.0}}},
+    {"id": "neck", "frames": 48, "still": 0.55, "title": "Neck and neck",
+     "camera": {"lens": 34, "fstop": 5, "keys": [[[-7.0, 11.6, 1.7], [-1.0, 17.4, 1.05]], [[-6.6, 0.2, 1.5], [-0.8, 6.4, 1.05]]]},
+     "cast": {"AI": {"expr": "wow", "from": [-3.6, 17.6, 0], "to": [-3.6, 5.6, 0], "look": [45, 0], "then": [[0.55, {"expr": "smirk"}]]}, "IS": {"expr": "tired", "from": [-2.0, 18.2, 0], "to": [-2.0, 7.6, 0], "phase": 0.3, "cad": 3.0},
+              "THE": {"expr": "happy", "from": [-0.2, 17.6, 0], "to": [-0.2, 6.6, 0], "phase": 0.55}, "BUSINESS": {"expr": "focus", "from": [2.9, 17.0, 0], "to": [2.9, 5.4, 0], "phase": 0.1, "cad": 2.0}}},
+    {"id": "close", "frames": 40, "still": 0.5, "title": "Nobody wins alone",
+     "camera": {"lens": 50, "fstop": 2.4, "focus": "AI", "keys": [[[-1.0, 4.6, 1.5], [-2.6, 9.4, 1.45]], [[-1.0, -3.0, 1.5], [-2.6, 1.8, 1.45]]]},
+     "cast": {"AI": {"expr": "smirk", "from": [-2.9, 9.2, 0], "to": [-2.9, 1.6, 0], "look": [30, 2], "then": [[0.45, {"expr": "joy", "look": [8, 0]}]]}, "IS": {"expr": "scared", "from": [-1.5, 10.6, 0], "to": [-1.5, 3.0, 0], "phase": 0.3},
+              "THE": {"expr": "grin", "from": [0.4, 11.0, 0], "to": [0.4, 3.4, 0], "phase": 0.6}, "BUSINESS": {"expr": "wow", "from": [2.4, 13.4, 0], "to": [2.4, 5.8, 0], "phase": 0.2}}},
+    {"id": "finish", "frames": 48, "still": 0.52, "title": "Photo finish",
+     "camera": {"lens": 24, "fstop": 6, "keys": [[[0.6, -8.2, 0.7], [0, 0, 2.1]], [[0.2, -7.2, 0.8], [0, 0, 2.2]]]},
+     "fx": {"ribbon": 0.42, "confetti": {"start": 18, "burst": true, "at": [0, -1.2, 1.0], "spread": [6, 3], "n": 300}},
+     "cast": {"AI": {"action": "run", "expr": "grin", "from": [-3.6, 5.2, 0], "to": [-3.5, -3.2, 0], "then": [[0.42, {"action": "jump", "expr": "joy"}]], "arc": [0.40, 0.95, 1.2]},
+              "IS": {"expr": "joy", "from": [-1.9, 5.2, 0], "to": [-1.9, -3.2, 0], "phase": 0.3, "then": [[0.45, {"action": "jump", "expr": "wow"}]], "arc": [0.43, 0.97, 0.9]},
+              "THE": {"expr": "joy", "from": [-0.1, 5.2, 0], "to": [-0.1, -3.2, 0], "phase": 0.6, "then": [[0.42, {"action": "jump"}]], "arc": [0.40, 0.92, 1.3]},
+              "BUSINESS": {"expr": "joy", "from": [3.0, 5.2, 0], "to": [3.0, -3.2, 0], "phase": 0.1, "then": [[0.44, {"action": "jump"}]], "arc": [0.42, 0.9, 0.7]}}},
+    {"id": "logo", "frames": 84, "still": 0.62, "title": "AI IS THE BUSINESS",
+     "camera": {"lens": 37, "fstop": 6, "interp": "BEZIER", "keys": [[[2.4, -17.2, 1.2], [0, -4, 2.35]], [[0, -15.6, 1.9], [0, -4, 2.2]]]},
+     "fx": {"podium": [0, -4.2, 0], "confetti": {"start": 0, "at": [0, -5.5, 5], "spread": [6, 4], "n": 340}},
+     "cast": {"AI": {"action": "jump", "expr": "joy", "path": [[0, -2.15, -4.4, 6.5], [0.13, -2.15, -4.4, 2.0], [1, -2.15, -4.4, 2.0]], "then": [[0.13, {"action": "cheer", "expr": "joy"}], [0.42, {"action": "stand", "expr": "grin"}]], "cad": 1.6},
+              "IS": {"action": "jump", "expr": "wow", "path": [[0, -0.45, -4.4, 9.5], [0.20, -0.45, -4.4, 2.0], [1, -0.45, -4.4, 2.0]], "then": [[0.20, {"action": "cheer", "expr": "joy"}], [0.46, {"action": "stand", "expr": "happy"}]], "cad": 1.6, "phase": 0.3},
+              "THE": {"action": "jump", "expr": "joy", "path": [[0, 1.7, -4.4, 12.5], [0.27, 1.7, -4.4, 2.0], [1, 1.7, -4.4, 2.0]], "then": [[0.27, {"action": "cheer", "expr": "joy"}], [0.50, {"action": "stand", "expr": "grin"}]], "cad": 1.6, "phase": 0.6},
+              "BUSINESS": {"action": "stand", "expr": "wow", "from": [0, -6.0, 0], "look": [0, 26], "then": [[0.30, {"expr": "joy", "look": [0, 0]}]], "cad": 1.2, "phase": 0.2}}}
+  ],
+  "ending": "Thoughtful technology. Human accountability."
+}
