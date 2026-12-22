@@ -31,7 +31,9 @@ const back = x => (x = Math.min(1, Math.max(0, x)), 1 + 2.2 * (x - 1) ** 3 + 1.2
       s('iris', { left: o.cx - o.r + 'px', top: o.cy - o.r + 'px', width: 2 * o.r + 'px', height: 2 * o.r + 'px' });
       s('film', { left: o.r - 960 + 'px', top: o.r - 540 + 'px', opacity: o.film });
       s('ai', { top: o.r - 66 + 'px', opacity: o.ai, transform: `scale(${.6 + .4 * o.ai})` });
-      s('clip', { left: o.tx + 'px', width: o.tw + 'px' });
+      const left = Math.max(o.tx, o.cx);                              // the name comes out from behind the badge
+      s('clip', { left: left + 'px', width: Math.max(0, o.tx + o.tw - left) + 'px' });
+      s('name', { left: o.tx - left + 'px' });
       s('tag', { opacity: o.tag, transform: `translateY(${18 * (1 - o.tag)}px)` });
     }, { src, cx, cy, r, film: 1 - ease((j - 8) / 5), ai: ease((j - 11) / 4), tx: x0 + 2 * R + gap, tw: (w + 20) * out3((j - 18) / 9), tag: ease((j - 25) / 8) });
     await p.screenshot({ path: path.join(out, name(last - OVERLAP + j)) });
