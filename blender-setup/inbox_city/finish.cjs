@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
 const dir = path.resolve(process.argv[2]), out = path.resolve(process.argv[3]), only = process.argv[4]?.split(',').map(Number), LAST = 288, END = 365;
 const n4 = (i) => String(i).padStart(4, '0') + '.png', c01 = (x) => Math.min(1, Math.max(0, x)), eo = (x) => 1 - (1 - c01(x)) ** 4;
 // [first, last, words, where]  each caption arrives like a message
-const CAP = [[8, 34, '11:47 PM.', 'l'], [35, 60, 'You’re closed.', 'l'], [70, 118, 'Your inbox isn’t.', 'c'], [138, 193, 'We find the busywork AI can handle', 'c'], [198, 229, 'and set it up with you.', 'c'], [234, 272, 'You get the final say.', 'r']];
+const CAP = [[8, 34, '11:47 PM.', 'l'], [35, 60, 'You’re closed.', 'l'], [70, 118, 'Your inbox isn’t.', 'c'], [138, 193, 'We find the busywork AI can handle', 'c'], [198, 229, 'and set it up with you.', 'b'], [234, 272, 'You get the final say.', 'r']];
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1920, height: 1080 } }), page = path.join(out, 'p.html');
@@ -22,7 +22,7 @@ const CAP = [[8, 34, '11:47 PM.', 'l'], [35, 60, 'You’re closed.', 'l'], [70, 
       const $ = (x) => document.getElementById(x), s = (x, v) => Object.assign(x.style, v);
       if (o.src) { $('f').src = o.src; await $('f').decode(); } s($('f'), { opacity: o.src ? 1 - o.bg : 0 });
       s($('cap'), { display: o.cap ? 'block' : 'none' });
-      if (o.cap) { $('cap').textContent = o.cap.text; $('cap').style.fontSize = o.cap.at === 'r' ? '54px' : '64px'; const w = $('cap').offsetWidth, x = { l: 1040, c: 960 - w / 2, r: 1300 }[o.cap.at], y = { l: 610, c: 884, r: 640 }[o.cap.at]; s($('cap'), { left: x + 'px', top: y + 'px', opacity: Math.min(o.cap.k * 1.6, 1) * o.cap.q, transform: `translateY(${(1 - o.cap.k) * 70}px) scale(${.92 + .08 * o.cap.k})` }); }
+      if (o.cap) { $('cap').textContent = o.cap.text; $('cap').style.fontSize = o.cap.at === 'r' ? '54px' : '64px'; const w = $('cap').offsetWidth, x = { l: 1040, c: 960 - w / 2, b: 960 - w / 2, r: 1300 }[o.cap.at], y = { l: 610, c: 884, b: 942, r: 640 }[o.cap.at]; s($('cap'), { left: x + 'px', top: y + 'px', opacity: Math.min(o.cap.k * 1.6, 1) * o.cap.q, transform: `translateY(${(1 - o.cap.k) * 70}px) scale(${.92 + .08 * o.cap.k})` }); }
       s($('badge'), { transform: `scale(${o.badge})` }); s($('n').firstElementChild, { transform: `translateY(${(1 - o.name) * 236}px)` }); s($('l').firstElementChild, { transform: `translateY(${(1 - o.line) * 92}px)` });
     }, o);
     await p.screenshot({ path: path.join(out, n4(i)) });
