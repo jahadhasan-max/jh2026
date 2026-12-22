@@ -148,6 +148,30 @@ image; the hits should line up with the cuts.
 - Do not recreate trademarked characters exactly. Make an original, stylised
   interpretation and say so.
 
+## Blender over MCP, headless (works in this container)
+
+`mcp_up.sh` starts headless Blender with the `mcp-for-blender` add-on on
+localhost (pinned version, telemetry off, safe to rerun). `mcp_call.py` is a
+plain MCP client, so no tool schemas load into context:
+
+```bash
+S=.claude/skills/blender/scripts; MPY=~/.cache/blender-agent/mcp-2.7.0/bin/python
+$S/mcp_up.sh
+$MPY $S/mcp_call.py --list
+$MPY $S/mcp_call.py get_scene_info '{}'
+$MPY $S/mcp_call.py --code build_scene.py   # execute_blender_code
+```
+
+Notes:
+- Use it to build and inspect a scene interactively, then save a `.blend` and
+  render with `render.py`: long renders block the MCP socket.
+- The host is one long-lived process. `importlib.reload` your own modules, or
+  you will run the old code.
+- The add-on refuses `-b`, so `mcp_host.py` drains its command queue itself.
+- It executes any Python sent to the port. Keep it on localhost.
+
+Example: `blender-setup/logo_race/` (three ads from JSON shot lists).
+
 ## Live Blender on the user's machine (optional)
 
 If a session runs on the user's computer, and the user has desktop Blender plus

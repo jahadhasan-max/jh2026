@@ -22,7 +22,7 @@
      "cast": {"Ai": {"expr": "grin", "path": [[0, 2.9, 25.5, 0], [0.5, 2.3, 15.9, 0], [1, 2.3, 11.0, 0]], "look": [-34, 0], "cad": 2.2}, "Cup": {"expr": "scared", "from": [-2.6, 21.4, 0], "to": [-2.6, 12.6, 0], "cad": 2.8, "then": [[0.5, {"expr": "wow", "look": [40, 0]}]]},
               "Cupcake": {"expr": "tired", "from": [-0.9, 20.2, 0], "to": [-0.9, 11.4, 0], "phase": 0.35, "cad": 3.0, "then": [[0.45, {"expr": "wow", "look": [42, 0]}]]}, "Pot": {"expr": "tired", "from": [0.8, 21.0, 0], "to": [0.7, 12.2, 0], "phase": 0.7, "cad": 2.7, "then": [[0.5, {"expr": "happy", "look": [36, 0]}]]}}},
     {"id": "planes", "frames": 52, "still": 0.55, "title": "The mess takes flight",
-     "camera": {"lens": 24, "fstop": 6, "keys": [[[-3.8, 1.4, 0.9], [0.2, 11.0, 2.4]], [[-3.0, -3.6, 0.9], [0.2, 6.4, 2.4]]]},
+     "camera": {"lens": 24, "fstop": 6, "keys": [[[-3.8, 1.4, 0.9], [0.2, 11.0, 2.4]], [[-3.0, -3.8, 0.9], [0.6, 6.4, 2.4]]]},
      "fx": {"planes": [-5.5, 0.2]},
      "cast": {"Ai": {"expr": "joy", "from": [1.8, 10.4, 0], "to": [1.8, 3.4, 0], "cad": 2.2}, "Cup": {"expr": "joy", "from": [-2.1, 10.2, 0], "to": [-2.0, 3.4, 0], "look": [10, 20]}, "Cupcake": {"expr": "joy", "from": [-0.2, 9.6, 0], "to": [-0.2, 2.8, 0], "phase": 0.35, "look": [0, 24]}, "Pot": {"expr": "wow", "from": [4.0, 9.4, 0], "to": [4.0, 2.4, 0], "phase": 0.7, "look": [-10, 26]}}},
     {"id": "finish", "frames": 48, "still": 0.55, "title": "Across the line together",
