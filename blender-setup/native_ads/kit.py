@@ -85,13 +85,13 @@ class Place:
         me.from_pydata([(a, b, c) for a in (-x, x) for b in (-y, y) for c in (-z, z)], [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
         return put("box", me, self.at(loc, rot), choose(m, "box", min(size) < .125), min(bevel, min(size) * .3))
 
-    def lathe(self, prof, loc, m, rot=(0, 0, 0), n=40):
+    def lathe(self, prof, loc, m, rot=(0, 0, 0), n=40, caps=True):
         v, f = [], []
         for r, z in prof:
             v += [(r * math.cos(2 * PI * i / n), r * math.sin(2 * PI * i / n), z) for i in range(n)]
         for q in range(len(prof) - 1):
             f += [(q * n + i, q * n + (i + 1) % n, (q + 1) * n + (i + 1) % n, (q + 1) * n + i) for i in range(n)]
-        ring = tuple(prof[0]) == tuple(prof[-1])                    # closed section: a tyre, not a drum
+        ring = not caps or tuple(prof[0]) == tuple(prof[-1])                    # closed section: a tyre, not a drum
         if not ring and prof[0][0] > 1e-4: f.append(tuple(range(n - 1, -1, -1)))
         if not ring and prof[-1][0] > 1e-4: f.append(tuple((len(prof) - 1) * n + i for i in range(n)))
         me = bpy.data.meshes.new("lathe"); me.from_pydata(v, [], f)
