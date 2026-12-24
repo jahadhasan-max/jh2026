@@ -1,7 +1,7 @@
 """Sound for both films, made from scratch: no samples, no music. python sound.py watershed|floor OUT.wav"""
 import os, sys, wave
 import numpy as np
-SR, FPS, DUR = 48000, 24, 372 / 24
+SR, FPS, DUR = 48000, 24, 380 / 24
 n = int(SR * DUR); rng = np.random.default_rng(9); here = os.path.dirname(os.path.abspath(__file__))
 dry, room, vo = np.zeros((n, 2)), np.zeros((n, 2)), np.zeros(n)
 T = lambda s: np.arange(int(s * SR)) / SR
@@ -97,7 +97,7 @@ def watershed():
     while t < DUR - .3: put(drop(), t, U(.035, .12) * np.interp(t, clock[::480], grow[::480]), U(-1, 1), .35); t += rng.exponential(1 / (8 + 78 * np.interp(t, clock[::480], grow[::480])))
     leaves = line((8.9, 0), (10.4, 1), (card, .8), (14.4, .25), (DUR, 0)) * (.6 + .4 * np.sin(2 * np.pi * .42 * clock) ** 2); bed(2300, 8800, leaves, .013, .1, 2)
     for t in (8.95, 9.4, 9.7, 10.2, 10.6, 11.0, 11.4, 11.8, 12.5, 13.2, 14.0, 14.5): put(chirp(), t + U(-.08, .08), U(.04, .085), U(-.9, .9), .7)
-    voice("w", (2.05, 7.0, 12.05))
+    voice("w", (2.1, 7.0, 12.1, 13.85))
 
 
 def floor():
@@ -143,7 +143,7 @@ def floor():
     for t, z, p, g in ((10.2, .34, .55, .06), (10.42, .30, .6, .045), (10.7, .55, -.4, .05), (11.05, .28, .5, .05), (11.18, .33, .55, .035), (11.6, .6, -.5, .045), (12.9, .3, .4, .025)): put(clink(z), t, g, p, .6)
     for t in (10.3, 10.7, 11.1, 11.5): put(swell(.30, 900, 5200, .55, 2), t, .055, .75, .3)
     put(thud(110, .3, 18, .8), 11.72, .16, -.15, .4)
-    voice("f", (.35, 3.2, 6.62, 10.28, 12.22), 1.2)
+    voice("f", (.3, 3.12, 6.35, 10.15, 12.12, 13.9), 1.2)
 
 
 dict(watershed=watershed, floor=floor)[sys.argv[1]]()
@@ -151,6 +151,6 @@ env = np.convolve(np.abs(vo), np.ones(7200) / 7200, "same"); duck = 1 - .74 * np
 for c in (0, 1):
     ir = band(rng.standard_normal(k), 180, 5200) * np.exp(-np.arange(k) / SR * (4.0 if sys.argv[1] == "floor" else 5.5)); ir /= np.sqrt((ir ** 2).sum()); out[:, c] += .55 * np.fft.irfft(np.fft.rfft(room[:, c], size) * np.fft.rfft(ir, size), size)[:n]; out[:, c] = out[:, c] * duck + vo * .95
 speech = lambda x: band(x, 300, 3400); m = env > .02
-print(sys.argv[1], "voice over everything else, dB:", [round(float(20) * np.log10(np.sqrt((speech(vo * .95)[a:b][m[a:b]] ** 2).mean()) / np.sqrt((speech(out.mean(1) - vo * .95)[a:b][m[a:b]] ** 2).mean())), 1) for a, b in [(int(p * SR), int(q * SR)) for p, q in dict(watershed=((2, 6.8), (7, 9), (9, 10.9), (12, 15.2)), floor=((.3, 3), (3.2, 6.5), (6.6, 10.1), (10.2, 12.1), (12.2, 15.3)))[sys.argv[1]]]])
+print(sys.argv[1], "voice over everything else, dB:", [round(float(20) * np.log10(np.sqrt((speech(vo * .95)[a:b][m[a:b]] ** 2).mean()) / np.sqrt((speech(out.mean(1) - vo * .95)[a:b][m[a:b]] ** 2).mean())), 1) for a, b in [(int(p * SR), int(q * SR)) for p, q in dict(watershed=((2, 6.8), (7, 9), (9, 10.9), (12, 15.6)), floor=((.3, 3), (3.1, 6.2), (6.3, 10), (10.1, 12.1), (12.1, 15.7)))[sys.argv[1]]]])
 out = np.tanh(out * 1.05); out *= .86 / np.abs(out).max(); out *= np.clip((DUR - clock) / .4, 0, 1)[:, None] * np.minimum(1, clock / .02)[:, None]
 with wave.open(sys.argv[2], "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out * 32767).astype(np.int16).tobytes())

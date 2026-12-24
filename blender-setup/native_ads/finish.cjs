@@ -1,9 +1,9 @@
 // Captions and closing card for both films. node finish.cjs watershed|floor FRAMES_DIR OUT_DIR [first last]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
-const [film, dir, out] = [process.argv[2], path.resolve(process.argv[3]), path.resolve(process.argv[4])], A = +process.argv[5] || 1, Z = +process.argv[6] || 372, LAST = 288;
+const [film, dir, out] = [process.argv[2], path.resolve(process.argv[3]), path.resolve(process.argv[4])], A = +process.argv[5] || 1, Z = +process.argv[6] || 380, LAST = 288;
 const n4 = (i) => String(i).padStart(4, '0') + '.png', c01 = (x) => Math.min(1, Math.max(0, x)), eo = (x) => 1 - (1 - c01(x)) ** 4;
-const F = { watershed: { bg: '#ece6da', ink: '#1e2a2c', soft: '#3f5254', cap: [[50, 79, 'Most of us pour AI on top'], [80, 135, 'of the way we already work,'], [136, 164, 'and it just runs off.'], [169, 217, 'But reshape the ground it lands on,'], [218, 262, 'and it reaches everything you do.']] },
-  floor: { bg: '#17120e', ink: '#f6ead9', soft: '#d9b98a', cap: [[9, 74, 'For years, one engine ran the whole floor.'], [78, 112, 'When electricity came,'], [113, 156, 'they only swapped the engine.'], [160, 197, 'The real change came'], [198, 243, 'when they rebuilt the floor around it.'], [248, 282, 'AI is that same moment.']] } }[film];
+const F = { watershed: { bg: '#ece6da', ink: '#1e2a2c', soft: '#3f5254', cap: [[51, 88, 'Most of us pour AI on top'], [89, 124, 'of the way we already work,'], [127, 158, 'and it just runs off.'], [169, 215, 'But reshape the ground it lands on,'], [217, 262, 'and it reaches everything you do.']] },
+  floor: { bg: '#17120e', ink: '#f6ead9', soft: '#d9b98a', cap: [[8, 70, 'For years, one engine ran the whole floor.'], [76, 103, 'When electricity came,'], [105, 148, 'they only swapped the engine.'], [153, 183, 'The real change came'], [185, 240, 'when they rebuilt the floor around it.'], [245, 284, 'AI is that same moment.']] } }[film];
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1920, height: 1080 } }), page = path.join(out, `p${A}.html`);
@@ -14,7 +14,7 @@ const F = { watershed: { bg: '#ece6da', ink: '#1e2a2c', soft: '#3f5254', cap: [[
   await p.goto('file://' + page); await p.evaluate(() => document.fonts.ready);
   for (let i = A; i <= Z; i++) {
     const c = F.cap.find(([a, z]) => i >= a && i <= z), j = i - LAST;
-    const o = { src: i <= LAST ? 'file://' + path.join(dir, n4(i)) : null, cap: c && c[2], q: c ? c01((i - c[0] + 1) / 5) * c01((c[1] + 1 - i) / 5) : 0, bg: c01((i - 278) / 11), name: eo((j + 2) / 13), line: eo((j - 27) / 13) };
+    const o = { src: i <= LAST ? 'file://' + path.join(dir, n4(i)) : null, cap: c && c[2], q: c ? c01((i - c[0] + 1) / 5) * c01((c[1] + 1 - i) / 5) : 0, bg: c01((i - 278) / 11), name: eo((j + 2) / 13), line: eo((j - 42) / 14) };
     await p.evaluate(async (o) => { const $ = (x) => document.getElementById(x); if (o.src) { $('f').src = o.src; await $('f').decode(); } $('f').style.opacity = o.src ? 1 - o.bg : 0; $('cap').textContent = o.cap || ''; $('cap').style.opacity = o.q; $('n').firstElementChild.style.transform = `translateY(${(1 - o.name) * 236}px)`; $('l').firstElementChild.style.transform = `translateY(${(1 - o.line) * 100}px)`; }, o);
     await p.screenshot({ path: path.join(out, n4(i)) });
   }
