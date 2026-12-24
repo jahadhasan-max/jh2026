@@ -6,7 +6,7 @@ from kit import *
 from watershed import sector, fall, water, N, R0, R1, GAP, ANG, STEP
 
 END, TOP = 288, STEP * 2 + 1.35
-SURF, SHIFT, LOCK, RUN = 50, 116, 164, 158          # break the surface, stones move, stones lock, water runs
+SURF, SHIFT, LOCK, RUN = 38, 146, 186, 180          # break the surface, stones move, stones lock, water runs
 rnd = random.Random(2)
 smooth = lambda x: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, x)))
 
@@ -68,7 +68,7 @@ def birds(n, body, wing):
     for i in range(n):
         o = put("bird", bird_mesh(body, wing), Matrix(), None); s = rnd.uniform(.62, .95); o.shape_key_add(name="Basis"); k = o.shape_key_add(name="up")
         for q, d in zip(range(7, 17), (.0, .0, .26, .26, .46, .0, .0, .26, .26, .46)): k.data[q].co.z += d; k.data[q].co.x *= .86 if d > .3 else 1
-        k.slider_min = -1; t0 = SURF + 3 + rnd.uniform(0, 20) if i < n * .6 else 178 + rnd.uniform(0, 24); a0, w = rnd.uniform(0, 2 * PI), rnd.uniform(.030, .043) * (1 if i % 5 else -1); r0, r1, h1 = rnd.uniform(1.9, 3.2), rnd.uniform(5.5, 12), rnd.uniform(3.5, 9.5); ph = rnd.uniform(0, 6)
+        k.slider_min = -1; t0 = SURF + 3 + rnd.uniform(0, 20) if i < n * .6 else 196 + rnd.uniform(0, 24); a0, w = rnd.uniform(0, 2 * PI), rnd.uniform(.030, .043) * (1 if i % 5 else -1); r0, r1, h1 = rnd.uniform(1.9, 3.2), rnd.uniform(5.5, 12), rnd.uniform(3.5, 9.5); ph = rnd.uniform(0, 6)
         def pos(f):
             t = max(0, f - t0); u = smooth(t / 90); r = r0 + (r1 - r0) * u + .5 * math.sin(t * .06 + ph); a = a0 + w * t
             return Vector((r * math.cos(a), r * math.sin(a), TOP + .25 + h1 * smooth(t / 120) + .35 * math.sin(t * .09 + ph)))
@@ -112,7 +112,7 @@ def build(out, res=(1920, 1080), samples=10):
     bub = mat("bub", "e9ffff", .05, 0, .9, coat=1); drop = mat("drop", "f4ffff", .04, coat=1, emit=.25)
     base = Place().ball(.03, (0, 0, -40), bub).data; dbase = Place().ball(.009, (0, 0, -40), drop).data
     for i in range(150):
-        o = put("bub", base, Matrix(), None); a, r = rnd.uniform(0, 6.28), abs(rnd.gauss(0, .5)); t0, sp = rnd.uniform(-34, 52), rnd.uniform(16, 34); k = rnd.uniform(.25, 1.5); z0 = TOP - rnd.uniform(.8, 1.6); o.scale = (k,) * 3
+        o = put("bub", base, Matrix(), None); a, r = rnd.uniform(0, 6.28), abs(rnd.gauss(0, .5)); t0, sp = rnd.uniform(-34, 40), rnd.uniform(16, 34); k = rnd.uniform(.25, 1.5); z0 = TOP - rnd.uniform(.8, 1.6); o.scale = (k,) * 3
         for j in range(5): u = j / 4; ak.key(o, "location", t0 + sp * u, (r * math.cos(a) + .06 * math.sin(j * 2 + i), r * math.sin(a) + .06 * math.cos(j * 2.3 + i), z0 + (TOP - .05 - z0) * u), "LINEAR")
         ak.key(o, "scale", int(t0 + sp) + 1, (0, 0, 0), "CONSTANT")
     for i in range(320):
@@ -125,10 +125,10 @@ def build(out, res=(1920, 1080), samples=10):
     for i, deg in enumerate(ANG):
         a = math.radians(deg); half = PI / N - math.radians(.22); z = STEP * ((N - 1) / 2 - i); e_ = bpy.data.objects.new(f"stone{i}", None); s.collection.objects.link(e_)
         out_, dz, tilt = 1.9 + rnd.uniform(-.3, .9), rnd.uniform(-1.3, 1.5), rnd.uniform(-.16, .16)
-        t1, t2 = SHIFT + i * 5, LOCK - 14 + i * 3.5
+        t1, t2 = SHIFT + i * 3.5, LOCK - 12 + i * 3
         ak.key(e_, "location", t1, (math.cos(a) * out_, math.sin(a) * out_, dz)); ak.key(e_, "location", t2, (0, 0, z)); ak.key(e_, "rotation_euler", t1, (0, 0, tilt)); ak.key(e_, "rotation_euler", t2, (0, 0, 0))
         warm = mat(f"warm{i}", "ffd9a0", .5, 0, 0.0001); em = warm.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
-        for f, v in ((RUN + 8 + i * 10, 0), (RUN + 18 + i * 10, 5)): em.default_value = v; em.keyframe_insert("default_value", frame=f)
+        for f, v in ((RUN + 7 + i * 8, 0), (RUN + 16 + i * 8, 5)): em.default_value = v; em.keyframe_insert("default_value", frame=f)
         def body():
             sector("s", R0, R1, a - half, a + half, -9.0, 0, stone)
             p = Place(5.55 * math.cos(a), 5.55 * math.sin(a), 0, a + PI / 2 if i in (1, 2) else a + PI / 2 + (.5 if i == 0 else -.5 if i == 3 else PI), .92); PLACES[i](p, model, warm)
@@ -137,7 +137,7 @@ def build(out, res=(1920, 1080), samples=10):
         for o in kerbs: ak.key(o, "location", LOCK - 22 + i * 3, (0, 0, -.30)); ak.key(o, "location", LOCK + i * 3, (0, 0, 0))
         adopt(kerbs, e_)
         # the water front moves chunk by chunk, downhill
-        r0, nchunk = RUN + 6 + i * 11, 11
+        r0, nchunk = RUN + 5 + i * 8, 10
         for q in range(nchunk):
             b0, b1 = a - half - .012 + (2 * half + .024) * q / nchunk, a - half - .012 + (2 * half + .024) * (q + 1) / nchunk
             o = sector("w", R0 + .14, R0 + 1.02, b0, b1 + .002, -.1, .055, w, bevel=0, n=4); show(o, int(r0 + q)); o.parent = e_
@@ -170,9 +170,9 @@ def build(out, res=(1920, 1080), samples=10):
     cd = bpy.data.cameras.new("cam"); cam = bpy.data.objects.new("cam", cd); aim = bpy.data.objects.new("aim", None); s.collection.objects.link(cam); s.collection.objects.link(aim); s.camera = cam
     ct = cam.constraints.new("TRACK_TO"); ct.target, ct.track_axis, ct.up_axis = aim, "TRACK_NEGATIVE_Z", "UP_Y"; cd.clip_start, cd.clip_end, cd.dof.use_dof = .02, 400, True
     path = [  # frame, camera, aim, lens, focus, f-stop
-        (1, (.72, -.92, TOP - 1.55), (-.08, .22, TOP - .25), 16, 1.5, 11), (34, (.66, -1.12, TOP - .85), (-.05, .12, TOP + .02), 17, 1.5, 11),
-        (SURF, (.50, -1.30, TOP + .02), (-.05, .1, TOP + .55), 20, 1.5, 8), (62, (.62, -2.5, TOP + 1.05), (0, 0, TOP + .2), 22, 2.7, 5.6), (84, (1.7, -8.2, TOP + 2.9), (0, 0, .9), 27, 8.4, 5.6),
-        (SHIFT, (3.6, -18.5, 8.8), (.1, .2, -.2), 34, 20, 5.6), (152, (-3.5, -21, 8.4), (0, 0, -.1), 36, 21, 5.6), (200, (-13.6, -12.6, 4.6), (-.9, -.6, .7), 34, 17, 4), (236, (-9.2, -17.5, 6.0), (-.3, 0, .6), 36, 19, 5),
+        (1, (.72, -.92, TOP - 1.55), (-.08, .22, TOP - .25), 16, 1.5, 11), (26, (.66, -1.12, TOP - .85), (-.05, .12, TOP + .02), 17, 1.5, 11),
+        (SURF, (.50, -1.30, TOP + .02), (-.05, .1, TOP + .55), 20, 1.5, 8), (50, (.62, -2.5, TOP + 1.05), (0, 0, TOP + .2), 22, 2.7, 5.6), (74, (1.7, -8.2, TOP + 2.9), (0, 0, .9), 27, 8.4, 5.6),
+        (SHIFT, (3.6, -18.5, 8.8), (.1, .2, -.2), 34, 20, 5.6), (178, (-3.5, -21, 8.4), (0, 0, -.1), 36, 21, 5.6), (216, (-13.6, -12.6, 4.6), (-.9, -.6, .7), 34, 17, 4), (247, (-9.2, -17.5, 6.0), (-.3, 0, .6), 36, 19, 5),
         (END, (6.2, -25.2, 11.2), (.1, .3, .55), 42, 27, 5.6)]
     for f, loc, tg, lens, fd, fs in path:
         ak.key(cam, "location", f, loc); ak.key(aim, "location", f, tg); ak.key(cd, "lens", f, lens); ak.key(cd.dof, "focus_distance", f, fd); ak.key(cd.dof, "aperture_fstop", f, fs)
