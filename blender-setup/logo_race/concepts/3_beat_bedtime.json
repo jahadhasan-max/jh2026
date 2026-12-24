@@ -1,0 +1,35 @@
+{
+  "id": "3_beat_bedtime", "title": "Beat Bedtime", "set": "tabletop", "look": "AgX - Punchy", "exposure": 0.95, "bloom": [1.3, 0.4],
+  "logline": "The evening to-do list races across the kitchen table, until the lights go out.",
+  "cast": {
+    "Clock": {"kind": "clock", "role": "Running out of time"},
+    "Bill":  {"kind": "envelope", "role": "The unopened bill"},
+    "Toast": {"kind": "toast", "role": "Tomorrow’s breakfast"},
+    "Ai":    {"kind": "ai", "role": "Your logo, as a night light", "color": "24805e"}
+  },
+  "shots": [
+    {"id": "alarm", "frames": 48, "still": 0.55, "title": "Time’s running",
+     "camera": {"lens": 35, "fstop": 2.8, "focus": "Clock", "keys": [[[-1.6, 15.2, 0.9], [0, 21.2, 1.15]], [[0.6, 14.6, 1.0], [0, 21.2, 1.15]]]},
+     "cast": {"Clock": {"action": "cheer", "expr": "scared", "from": [0, 21, 0], "cad": 3.4, "amp": 0.6}, "Bill": {"action": "crouch", "expr": "focus", "from": [-1.9, 21.9, 0]}, "Toast": {"action": "crouch", "expr": "happy", "from": [1.9, 21.9, 0], "phase": 0.5}}},
+    {"id": "sprint", "frames": 48, "still": 0.5, "title": "Down the tape measure",
+     "camera": {"lens": 26, "fstop": 4, "keys": [[[2.6, 10.8, 0.7], [0, 20, 1.5]], [[1.6, 3.8, 0.7], [-0.4, 13, 1.5]]]},
+     "cast": {"Clock": {"expr": "focus", "from": [0, 18.6, 0], "to": [0, 9.6, 0], "cad": 2.8}, "Bill": {"expr": "wow", "from": [-1.9, 19.8, 0], "to": [-1.9, 10.8, 0], "phase": 0.35, "cad": 2.6}, "Toast": {"expr": "grin", "from": [1.8, 20.0, 0], "to": [1.8, 10.8, 0], "phase": 0.7}}},
+    {"id": "dark", "frames": 44, "still": 0.62, "title": "Lights out",
+     "camera": {"lens": 35, "fstop": 3.2, "keys": [[[0, 4.2, 1.2], [0, 11, 1.1]], [[0, 4.9, 1.2], [0, 11, 1.1]]]},
+     "fx": {"lamp": [[0, 1], [0.28, 0.0], [0.34, 0.5], [0.40, 0.03]], "fairy": [[0, 1], [0.28, 0.0], [0.34, 0.5], [0.40, 0.012]]},
+     "cast": {"Clock": {"action": "stand", "expr": "wow", "from": [0, 10.6, 0], "then": [[0.3, {"expr": "scared", "look": [30, 10]}]], "cad": 3}, "Bill": {"action": "stand", "expr": "scared", "from": [-1.7, 10.9, 0], "look": [30, 0], "phase": 0.35, "cad": 3}, "Toast": {"action": "stand", "expr": "scared", "from": [1.7, 10.9, 0], "look": [-30, 0], "phase": 0.7, "cad": 3}}},
+    {"id": "glow", "frames": 48, "still": 0.62, "title": "A light comes on",
+     "camera": {"lens": 32, "fstop": 3.2, "keys": [[[-3.0, 3.4, 1.0], [0, 9.6, 1.2]], [[-2.2, 3.0, 1.1], [0.2, 9.6, 1.2]]]},
+     "fx": {"lamp": 0.04, "fairy": [[0, 0.012], [0.55, 0.1], [0.62, 0.35], [0.7, 0.6]], "aiglow": [[0, 0], [0.18, 0], [0.42, 260], [1, 320]]},
+     "cast": {"Ai": {"action": "wave", "expr": "happy", "from": [0.1, 8.0, 0], "cad": 1.3, "look": [-10, 0], "then": [[0.35, {"expr": "grin"}]]}, "Clock": {"action": "stand", "expr": "scared", "from": [-1.8, 9.6, 0], "look": [35, 0], "yaw": 18, "then": [[0.4, {"expr": "wow"}]]}, "Bill": {"action": "stand", "expr": "wow", "from": [2.2, 10.4, 0], "look": [-35, 0], "yaw": -15, "phase": 0.35, "then": [[0.5, {"expr": "happy"}]]}, "Toast": {"action": "stand", "expr": "wow", "from": [0.9, 11.2, 0], "look": [-15, 0], "phase": 0.7, "then": [[0.5, {"expr": "joy"}]]}}},
+    {"id": "finish", "frames": 48, "still": 0.56, "title": "Home in time",
+     "camera": {"lens": 26, "fstop": 4, "keys": [[[1.4, -7.2, 0.7], [0, 0, 1.8]], [[0.5, -8.7, 0.8], [0, -1, 1.75]]]},
+     "fx": {"lamp": 0.5, "aiglow": [[0, 130], [1, 130]], "ribbon": 0.42, "confetti": {"start": 18, "burst": true, "at": [0, -1.0, 0.8], "spread": [3.6, 2.4], "n": 200}},
+     "cast": {"Ai": {"expr": "grin", "from": [0.75, 4.6, 0], "to": [0.75, -2.6, 0], "then": [[0.42, {"action": "jump", "expr": "joy"}]], "arc": [0.40, 0.95, 1.0]}, "Clock": {"expr": "joy", "from": [-0.8, 5.0, 0], "to": [-0.8, -2.4, 0], "phase": 0.4, "then": [[0.44, {"action": "jump"}]], "arc": [0.42, 0.92, 1.2]}, "Bill": {"expr": "joy", "from": [-2.5, 4.8, 0], "to": [-2.5, -2.6, 0], "phase": 0.2, "then": [[0.42, {"action": "jump"}]], "arc": [0.40, 0.9, 0.9]}, "Toast": {"expr": "joy", "from": [2.4, 4.8, 0], "to": [2.4, -2.6, 0], "phase": 0.7, "then": [[0.45, {"action": "jump"}]], "arc": [0.43, 0.96, 1.1]}}},
+    {"id": "logo", "frames": 84, "still": 0.7, "title": "Goodnight, busywork",
+     "camera": {"lens": 26, "fstop": 5.6, "interp": "BEZIER", "keys": [[[0, 3.4, 1.0], [0, 7.6, 1.25]], [[0, 0.4, 1.5], [0, 7.6, 2.35]]]},
+     "fx": {"lamp": 0.6, "fairy": [[0, 0.3]], "aiglow": [[0, 70], [1, 70]], "moon": {"at": [0, 40, 15.4], "from": [0, 40, 2], "over": 50, "sign": [0, 10.6, 2.55]}},
+     "cast": {"Ai": {"action": "sit", "expr": "happy", "from": [0.9, 7.6, 0], "cad": 1.0}, "Clock": {"action": "sit", "expr": "calm", "from": [-0.9, 7.7, 0], "cad": 1.0, "phase": 0.3}, "Bill": {"action": "sit", "expr": "calm", "from": [-2.7, 7.8, 0], "cad": 1.0, "phase": 0.6}, "Toast": {"action": "sit", "expr": "happy", "from": [2.6, 7.8, 0], "cad": 1.0, "phase": 0.8}}}
+  ],
+  "ending": "Thoughtful technology. Human accountability."
+}

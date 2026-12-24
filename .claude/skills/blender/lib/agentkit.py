@@ -56,15 +56,30 @@ def empty(name, loc=(0, 0, 0)):
     return e
 
 
+def set_interp(id_block, data_path, frame, interp):
+    """Set the interpolation of the key at `frame` on every channel of data_path."""
+    for layer in id_block.animation_data.action.layers:
+        for strip in layer.strips:
+            for bag in strip.channelbags:
+                for i in range(4):
+                    fc = bag.fcurves.find(data_path, index=i)
+                    if fc is None:
+                        break
+                    pts = fc.keyframe_points
+                    k = pts[-1] if pts[-1].co[0] <= frame else next(q for q in pts if abs(q.co[0] - frame) < 1e-3)
+                    k.interpolation = interp
+
+
 def key(obj, path, frame, value, interp="BEZIER"):
     """Set a property and keyframe it. `interp` is BEZIER, LINEAR or CONSTANT.
 
-    Uses the new-keyframe preference instead of touching F-curves, because
-    Blender 5's layered actions moved fcurves to action.layers[].strips[].channelbags.
+    The interpolation is written onto the new key. The new-keyframe *preference* does
+    nothing for keyframe_insert() from scripts in 5.3 (tested): every key comes out BEZIER.
     """
-    bpy.context.preferences.edit.keyframe_new_interpolation_type = interp
     setattr(obj, path, value)
     obj.keyframe_insert(path, frame=frame)
+    if interp != "BEZIER":
+        set_interp(obj, path, frame, interp)
 
 
 def save(path):
@@ -257,6 +272,7 @@ def area_light(name, loc, color=(1, 1, 1), size=3.0, energy=500, target=(0, 0, 1
     L.data.size = size
     L.data.color = color
     L.data.energy = energy
+    L.visible_camera = False      # otherwise the lamp's black back side shows up in shot
     t = L.constraints.new("TRACK_TO")
     t.target = empty(name + "_tgt", target)
     t.track_axis, t.up_axis = "TRACK_NEGATIVE_Z", "UP_Y"
