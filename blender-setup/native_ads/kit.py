@@ -230,6 +230,19 @@ def camera(loc, aim, lens=35, fstop=4.0, focus=None, roll=0):
     return cam
 
 
+def fly(keys, end, soft=9.0, fstop=5.6):
+    """One smooth camera through (frame, position, aim, lens, focus) keys: joined, then smoothed, so speed never jumps."""
+    import numpy as np
+    s = bpy.context.scene; F_ = np.arange(-60, end + 64); fr = [k[0] for k in keys]; g = np.exp(-.5 * (np.arange(-50, 51) / soft) ** 2); g /= g.sum(); cols = []
+    ang = [(math.degrees(math.atan2(a[2] - l[2], math.hypot(a[0] - l[0], a[1] - l[1]))), math.degrees(math.atan2(a[1] - l[1], a[0] - l[0]))) for _, l, a, _, _ in keys]
+    for v in [[k[1][i] for k in keys] for i in range(3)] + [[q[0] for q in ang], [q[1] for q in ang], [k[3] for k in keys], [k[4] for k in keys]]: cols.append(np.convolve(np.pad(np.interp(F_, fr, v), 50, mode="edge"), g, "valid")[61:61 + end + 2])
+    cd = bpy.data.cameras.new("cam"); cam = bpy.data.objects.new("cam", cd); s.collection.objects.link(cam); s.camera = cam; cd.clip_start, cd.clip_end, cd.dof.use_dof = .02, 400, True; prev = None; path_ = np.array(cols).T
+    for f in range(1, end + 3):
+        x, y, z, p, yw, lens, fd = path_[f - 1]; p, yw = math.radians(p), math.radians(yw); d = Vector((math.cos(p) * math.cos(yw), math.cos(p) * math.sin(yw), math.sin(p))); q = d.to_track_quat("-Z", "Y"); e_ = q.to_euler("XYZ", prev) if prev else q.to_euler("XYZ"); prev = e_
+        ak.key(cam, "location", f, (x, y, z), "LINEAR"); ak.key(cam, "rotation_euler", f, e_, "LINEAR"); ak.key(cd, "lens", f, lens, "LINEAR"); cd.dof.focus_distance, cd.dof.aperture_fstop = fd, fstop; cd.dof.keyframe_insert("focus_distance", frame=f)
+    return path_
+
+
 def shoot(path):
     s = bpy.context.scene; s.render.filepath = os.path.abspath(path); s.frame_set(1)
     bpy.ops.render.render(write_still=True)

@@ -7,7 +7,7 @@ from floor_film import PEOPLE, folk, worker
 from watershed import sector, fall, water, N, R0, R1, GAP, ANG, STEP
 
 END, TOP = 288, STEP * 2 + 1.35
-SURF, SHIFT, LOCK, RUN = 38, 146, 186, 180          # break the surface, stones move, stones lock, water runs
+SURF, SHIFT, LOCK, RUN = 39, 164, 200, 194          # break the surface, stones move, stones lock, water runs
 rnd = random.Random(2)
 smooth = lambda x: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, x)))
 
@@ -32,6 +32,23 @@ def flowing(m, speed, axis):
     for f, v in ((1, 0), (END, speed * END / 24)):
         x = [0, 0, 0]; x[axis] = v; loc.default_value = x; loc.keyframe_insert("default_value", frame=f)
     ak.set_interp(m.node_tree, f'nodes["{mp.name}"].inputs[{list(mp.inputs).index(loc)}].default_value', 1, "LINEAR")
+
+
+def flight():
+    """Camera for every frame: position, look direction, lens. Keys are joined and then smoothed, so speed never jumps."""
+    import numpy as np
+    T_ = TOP; far = lambda loc, aim: (math.degrees(math.atan2(aim[2] - loc[2], math.hypot(aim[0] - loc[0], aim[1] - loc[1]))), math.degrees(math.atan2(aim[1] - loc[1], aim[0] - loc[0])))
+    keys = [(1, (.86, -1.02, T_ - 1.30), 31, None, 17), (18, (.78, -1.10, T_ - .72), 25, None, 17.5), (31, (.72, -1.17, T_ - .17), 14, None, 18), (45, (.72, -1.26, T_ + .13), 3, None, 19), (60, (.92, -2.2, T_ + .72), -8, None, 21), (78, (1.55, -5.4, T_ + 1.9), -16, None, 24), (102, (2.6, -10.8, T_ + 3.8), -21.5, None, 28.5)]
+    for f, loc, aim, lens in ((SHIFT, (3.6, -18.0, 8.6), (.1, .2, -.1), 34), (190, (-3.5, -20.5, 8.0), (0, 0, -.1), 36), (222, (-11.4, -10.6, 3.7), (-1.6, -1.2, .75), 32), (249, (-7.6, -14.8, 4.9), (-.6, -.5, .7), 33), (END, (6.2, -25.2, 11.2), (.1, .3, .55), 42)):
+        p, y = far(loc, aim); keys.append((f, loc, p, y, lens))
+    F_ = np.arange(-60, END + 61); fr = [k[0] for k in keys]; g = lambda sg: (lambda k: k / k.sum())(np.exp(-.5 * (np.arange(-40, 41) / sg) ** 2))
+    yaw = [k[3] if k[3] is not None else far(k[1], (-.03, .0, 0))[1] for k in keys]; cols = []
+    for v in [[k[1][i] for k in keys] for i in range(3)] + [[k[2] for k in keys], yaw, [k[4] for k in keys]]:
+        x = np.interp(F_, fr, v); lo, hi = np.convolve(np.pad(x, 40, mode="edge"), g(6.5), "valid"), np.convolve(np.pad(x, 40, mode="edge"), g(12), "valid"); w_ = np.clip((F_ - 60) / 50, 0, 1); cols.append((lo * (1 - w_) + hi * w_)[61:61 + END + 3])
+    return np.array(cols).T
+
+
+CAM = None
 
 
 def ceiling_mat():
@@ -65,14 +82,17 @@ def bird_mesh(body, wing):
 
 
 def birds(n, body, wing):
-    """They lift from the rim as the camera breaks the surface, circle the fountain, and climb away."""
+    """They lift from behind the rim once the camera is clear, circle the fountain and climb away. None may fly into the lens."""
     for i in range(n):
         o = put("bird", bird_mesh(body, wing), Matrix(), None); s = rnd.uniform(.62, .95); o.shape_key_add(name="Basis"); k = o.shape_key_add(name="up")
         for q, d in zip(range(7, 17), (.0, .0, .26, .26, .46, .0, .0, .26, .26, .46)): k.data[q].co.z += d; k.data[q].co.x *= .86 if d > .3 else 1
-        k.slider_min = -1; t0 = SURF + 3 + rnd.uniform(0, 20) if i < n * .6 else 196 + rnd.uniform(0, 24); a0, w = rnd.uniform(0, 2 * PI), rnd.uniform(.030, .043) * (1 if i % 5 else -1); r0, r1, h1 = rnd.uniform(1.9, 3.2), rnd.uniform(5.5, 12), rnd.uniform(3.5, 9.5); ph = rnd.uniform(0, 6)
-        def pos(f):
-            t = max(0, f - t0); u = smooth(t / 90); r = r0 + (r1 - r0) * u + .5 * math.sin(t * .06 + ph); a = a0 + w * t
-            return Vector((r * math.cos(a), r * math.sin(a), TOP + .25 + h1 * smooth(t / 120) + .35 * math.sin(t * .09 + ph)))
+        k.slider_min = -1
+        for _ in range(400):
+            t0 = SURF + 5 + rnd.uniform(0, 26) if i < n * .6 else 206 + rnd.uniform(0, 24); a0, w = rnd.uniform(0, 2 * PI), rnd.uniform(.024, .036) * (1 if i % 5 else -1); r0, r1, h1 = rnd.uniform(2.5, 3.4), rnd.uniform(6, 12), rnd.uniform(3.8, 9.5); ph = rnd.uniform(0, 6)
+            def pos(f):
+                t = max(0, f - t0); u = smooth(t / 90); r = r0 + (r1 - r0) * u + .4 * math.sin(t * .06 + ph); a = a0 + w * t
+                return Vector((r * math.cos(a), r * math.sin(a), TOP - 1.5 + 2.3 * smooth(t / 26) + h1 * smooth(t / 130) + .3 * math.sin(t * .09 + ph)))
+            if all((pos(f) - Vector(CAM[f - 1][:3])).length > (2.0 if f < 80 else 3.2) for f in range(int(t0), END + 1, 2)): break
         show(o, max(2, int(t0)), (s,) * 3); prev = None
         for f in range(max(2, int(t0)), END + 1, 3):
             p, d = pos(f), pos(f + 2) - pos(f - 1 if f > t0 + 1 else f); q = d.to_track_quat("Y", "Z").to_euler("XYZ"); bank = -.55 * (1 if w > 0 else -1); e = (q.to_matrix() @ Euler((0, bank, 0)).to_matrix()).to_euler("XYZ", prev) if prev else (q.to_matrix() @ Euler((0, bank, 0)).to_matrix()).to_euler("XYZ")
@@ -83,8 +103,10 @@ def birds(n, body, wing):
 
 
 def build(out, res=(1920, 1080), samples=10):
+    global CAM
+    CAM = flight(); cross = next(f for f in range(1, 80) if CAM[f - 1][2] > TOP); print('SURFACE at frame', cross)
     s = start(res, samples, .15); s.frame_end = END; rnd.seed(2)
-    s.render.use_motion_blur, s.render.motion_blur_shutter = True, .35
+    s.render.use_motion_blur, s.render.motion_blur_shutter = True, .5
     c = s.cycles; c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = 4, 2, 2, 1, 6; c.adaptive_threshold = .08; c.denoising_prefilter = "FAST"
     stone = mat("stone", "d3cbbd", .82, 0, 0, .5, 3.0, .10); white, oak, iron = mat("white", "f1ede3", .6, bump=.05, scale=20), mat("oak", "8f785b", .5, bump=.12, scale=14, vary=.18), mat("iron", "2b2c2d", .4, .6)
     model = {"main": white, "wood": oak, "metal": iron, "cloth": [mat(f"c{i}", h, .8) for i, h in enumerate(("2f3b45", "9c6a52", "4a4f4c", "6b7560", "7d4a40", "394b63"))]}
@@ -110,14 +132,14 @@ def build(out, res=(1920, 1080), samples=10):
     spill = made(lambda: [fall((1.93 * math.cos(a), 1.93 * math.sin(a), TOP + .005), (2.22 * math.cos(a), 2.22 * math.sin(a), -6.45), rnd.uniform(.10, .44), wf) for k in range(28) for a in (2 * PI * k / 28 + rnd.uniform(-.08, .08),)])
     for o in spill: ak.key(o, "scale", 1, (1, 1, 1), "CONSTANT"); ak.key(o, "scale", SHIFT + 24 + rnd.randrange(22), (0, 0, 0), "CONSTANT")
     # bubbles below, spray at the surface
-    bub = mat("bub", "e9ffff", .05, 0, .9, coat=1); drop = mat("drop", "f4ffff", .04, coat=1, emit=.25)
-    base = Place().ball(.03, (0, 0, -40), bub).data; dbase = Place().ball(.009, (0, 0, -40), drop).data
+    bub = mat("bub", "e9ffff", .05, 0, .9, coat=1); drop = mat("drop", "dff2f2", .04, coat=1); drop.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = .62
+    base = Place().ball(.03, (0, 0, -40), bub).data; dbase = Place().ball(.0062, (0, 0, -40), drop).data
     for i in range(150):
         o = put("bub", base, Matrix(), None); a, r = rnd.uniform(0, 6.28), abs(rnd.gauss(0, .5)); t0, sp = rnd.uniform(-34, 40), rnd.uniform(16, 34); k = rnd.uniform(.25, 1.5); z0 = TOP - rnd.uniform(.8, 1.6); o.scale = (k,) * 3
         for j in range(5): u = j / 4; ak.key(o, "location", t0 + sp * u, (r * math.cos(a) + .06 * math.sin(j * 2 + i), r * math.sin(a) + .06 * math.cos(j * 2.3 + i), z0 + (TOP - .05 - z0) * u), "LINEAR")
         ak.key(o, "scale", int(t0 + sp) + 1, (0, 0, 0), "CONSTANT")
     for i in range(320):
-        o = put("drop", dbase, Matrix(), None); burst = i < 260; t0 = SURF - 2 + rnd.uniform(0, 5) if burst else rnd.uniform(SURF, 150); a = rnd.uniform(0, 6.28); v0 = rnd.uniform(1.2, 3.6) if burst else rnd.uniform(.8, 1.8); vr = rnd.uniform(.3, 2.4) if burst else rnd.uniform(.3, 1.0); r = rnd.uniform(.2, 1.3) if burst else .35; k = rnd.uniform(.4, 1.7)
+        o = put("drop", dbase, Matrix(), None); burst = i < 260; t0 = SURF - 2 + rnd.uniform(0, 5) if burst else rnd.uniform(SURF, 150); a = rnd.uniform(0, 6.28); v0 = rnd.uniform(.9, 2.7) if burst else rnd.uniform(.8, 1.8); vr = rnd.uniform(.3, 2.4) if burst else rnd.uniform(.3, 1.0); r = rnd.uniform(.2, 1.3) if burst else .35; k = rnd.uniform(.4, 1.7)
         show(o, max(2, int(t0)), (k,) * 3); T_ = 2 * v0 / 9.8 + .10
         for j in range(8): t = T_ * j / 7; ak.key(o, "location", t0 + t * 24 * 1.6, ((r + vr * t) * math.cos(a), (r + vr * t) * math.sin(a), TOP + v0 * t - 4.9 * t * t), "LINEAR")
         ak.key(o, "scale", int(t0 + T_ * 24 * 1.6) + 1, (0, 0, 0), "CONSTANT")
@@ -129,7 +151,7 @@ def build(out, res=(1920, 1080), samples=10):
         t1, t2 = SHIFT + i * 3.5, LOCK - 12 + i * 3
         ak.key(e_, "location", t1, (math.cos(a) * out_, math.sin(a) * out_, dz)); ak.key(e_, "location", t2, (0, 0, z)); ak.key(e_, "rotation_euler", t1, (0, 0, tilt)); ak.key(e_, "rotation_euler", t2, (0, 0, 0))
         warm = mat(f"warm{i}", "ffd9a0", .5, 0, 0.0001); em = warm.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
-        for f, v in ((RUN + 7 + i * 8, 0), (RUN + 16 + i * 8, 5)): em.default_value = v; em.keyframe_insert("default_value", frame=f)
+        for f, v in ((RUN + 6 + i * 7, 0), (RUN + 15 + i * 7, 5)): em.default_value = v; em.keyframe_insert("default_value", frame=f)
         def body():
             sector("s", R0, R1, a - half, a + half, -9.0, 0, stone)
             p = Place(5.55 * math.cos(a), 5.55 * math.sin(a), 0, a + PI / 2 if i in (1, 2) else a + PI / 2 + (.5 if i == 0 else -.5 if i == 3 else PI), .92); PLACES[i](p, model, warm, people=False)
@@ -140,7 +162,7 @@ def build(out, res=(1920, 1080), samples=10):
         for o in kerbs: ak.key(o, "location", LOCK - 22 + i * 3, (0, 0, -.30)); ak.key(o, "location", LOCK + i * 3, (0, 0, 0))
         adopt(kerbs, e_)
         # the water front moves chunk by chunk, downhill
-        r0, nchunk = RUN + 5 + i * 8, 10
+        r0, nchunk = RUN + 4 + i * 7, 9
         for q in range(nchunk):
             b0, b1 = a - half - .012 + (2 * half + .024) * q / nchunk, a - half - .012 + (2 * half + .024) * (q + 1) / nchunk
             o = sector("w", R0 + .14, R0 + 1.02, b0, b1 + .002, -.1, .055, w, bevel=0, n=4); show(o, int(r0 + q)); o.parent = e_
@@ -157,8 +179,8 @@ def build(out, res=(1920, 1080), samples=10):
         for k, (q, rr, h) in enumerate(((-.50, 6.75, 2.5), (.50, 6.5, 3.1), (.47, 4.1, 1.7))):
             aa = a + q; t_ = bpy.data.objects.new("tree", None); s.collection.objects.link(t_); t_.parent = e_; t_.location = (rr * math.cos(aa), rr * math.sin(aa), 0)
             parts = made(lambda: tree(0, 0, 0, h, 200 + i * 7 + k, leaf, bark)); adopt([o for o in parts if o is not t_], t_)
-            g0 = r0 + 6 + k * 5
-            for f, v in ((g0, .001), (g0 + 30, 1.06), (g0 + 42, 1.0)): ak.key(t_, "scale", f, (v,) * 3)
+            g0 = r0 + 4 + k * 3
+            for f, v in ((g0, .001), (g0 + 27, 1.05), (g0 + 38, 1.0)): ak.key(t_, "scale", f, (v,) * 3)
             ph = rnd.uniform(0, 6)
             for f in range(g0, END + 8, 8): ak.key(t_, "rotation_euler", f, (.030 * math.sin(f * .085 + ph), .024 * math.sin(f * .071 + ph * 1.7), 0))
             for o in parts:
@@ -170,15 +192,10 @@ def build(out, res=(1920, 1080), samples=10):
     birds(34, mat("birdb", "f2efe8", .7), mat("birdw", "3b4650", .7))
 
     # one camera, one take
-    cd = bpy.data.cameras.new("cam"); cam = bpy.data.objects.new("cam", cd); aim = bpy.data.objects.new("aim", None); s.collection.objects.link(cam); s.collection.objects.link(aim); s.camera = cam
-    ct = cam.constraints.new("TRACK_TO"); ct.target, ct.track_axis, ct.up_axis = aim, "TRACK_NEGATIVE_Z", "UP_Y"; cd.clip_start, cd.clip_end, cd.dof.use_dof = .02, 400, True
-    path = [  # frame, camera, aim, lens, focus, f-stop
-        (1, (.72, -.92, TOP - 1.55), (-.08, .22, TOP - .25), 16, 1.5, 11), (26, (.66, -1.12, TOP - .85), (-.05, .12, TOP + .02), 17, 1.5, 11),
-        (SURF, (.50, -1.30, TOP + .02), (-.05, .1, TOP + .55), 20, 1.5, 8), (50, (.62, -2.5, TOP + 1.05), (0, 0, TOP + .2), 22, 2.7, 5.6), (74, (1.7, -8.2, TOP + 2.9), (0, 0, .9), 27, 8.4, 5.6),
-        (SHIFT, (3.6, -18.5, 8.8), (.1, .2, -.2), 34, 20, 5.6), (178, (-3.5, -21, 8.4), (0, 0, -.1), 36, 21, 5.6), (214, (-11.4, -10.6, 3.7), (-1.6, -1.2, .75), 32, 13.5, 4), (245, (-7.6, -14.8, 4.9), (-.6, -.5, .7), 33, 16, 5),
-        (END, (6.2, -25.2, 11.2), (.1, .3, .55), 42, 27, 5.6)]
-    for f, loc, tg, lens, fd, fs in path:
-        ak.key(cam, "location", f, loc); ak.key(aim, "location", f, tg); ak.key(cd, "lens", f, lens); ak.key(cd.dof, "focus_distance", f, fd); ak.key(cd.dof, "aperture_fstop", f, fs)
+    cd = bpy.data.cameras.new("cam"); cam = bpy.data.objects.new("cam", cd); s.collection.objects.link(cam); s.camera = cam; cd.clip_start, cd.clip_end, cd.dof.use_dof = .012, 400, True; prev = None
+    for f in range(1, END + 3):
+        x, y, z, p, yw, lens = CAM[f - 1]; p, yw = math.radians(p), math.radians(yw); d = Vector((math.cos(p) * math.cos(yw), math.cos(p) * math.sin(yw), math.sin(p))); e_ = d.to_track_quat("-Z", "Y").to_euler("XYZ", prev) if prev else d.to_track_quat("-Z", "Y").to_euler("XYZ"); prev = e_
+        ak.key(cam, "location", f, (x, y, z), "LINEAR"); ak.key(cam, "rotation_euler", f, e_, "LINEAR"); ak.key(cd, "lens", f, lens, "LINEAR"); near = math.hypot(x, y) if f < 150 else math.hypot(x, y) * .86; cd.dof.focus_distance, cd.dof.aperture_fstop = max(1.1, near), 9 if f < 70 else 5.6; cd.dof.keyframe_insert("focus_distance", frame=f); cd.dof.keyframe_insert("aperture_fstop", frame=f)
     ak.bloom(1.3, .16, .6, 0); s.frame_set(1); ak.save(out); print("OBJECTS", len(bpy.data.objects))
 
 

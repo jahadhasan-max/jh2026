@@ -1,5 +1,5 @@
-"""The Floor, the film: five shots, one .blend each. bpyrun floor_film.py OUT_DIR [shot names]
-1_steam 72f, 2_swap 66f, 3_let_go 48f, 4_relaid 48f, 5_today 54f = 288 frames"""
+"""The Floor, the film: one unbroken camera move through four states of the same room. bpyrun floor_film.py OUT_DIR [state names]
+Each state is a .blend on the same 288-frame clock and the same camera; they overlap, and join.py melts one into the next."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
@@ -7,7 +7,8 @@ from floor import path
 
 # who works where: (x, y), which way they face, whose clothes, size
 PEOPLE = [[((.1, .28), PI, 0, 1)], [((.45, -.78), 0, 1, 1)], [((1.35, -1.0), .9, 2, 1), ((-1.45, -.35), -1.3, 3, .68)], [((.82, .0), PI / 2, 4, 1)], [((1.30, -.45), 1.2, 5, 1)]]
-FRAMES = {"1_steam": 72, "2_swap": 66, "3_let_go": 48, "4_relaid": 48, "5_today": 54}
+RANGES = {"1_steam": (1, 92), "2_motor": (78, 186), "3_relaid": (166, 252), "4_today": (236, 288)}
+ALL, DROP, STOP, MOVE = 288, 146, (144, 168), 176
 W2, LEN, SHAFT, SX, NM, STEPY = 7.5, 28.0, 5.3, 3.5, 6, 3.4
 rnd = random.Random(11)
 
@@ -315,19 +316,20 @@ def old_floor(M, frames, turning=True, belts=True, drop=None, stop=None, motor=F
         for f in range(1, frames + 3, 3): ak.key(fl.data, "energy", f, 240 * rnd.uniform(.7, 1.2), "LINEAR")
         me, _ = beltmesh("main", 0, 0, .625, 0, 2.45 - SHAFT, 2.035, M["leather"], .14)
     else:
-        blue = mat("arc", "bfe4ff", .4, 0, 13, light=True)
-        q.cyl(1.12, 1.7, (0, ey + .15, 1.95), M["iron2"], "y", 64); [q.box((.055, 1.5, .15), (1.17 * math.cos(a), ey + .15, 1.95 + 1.17 * math.sin(a)), M["iron2"], (0, -a + PI / 2, 0), .01) for a in [2 * PI * i / 30 for i in range(30)]]; rivets(_at(q, (0, ey - .71, 1.95)), 1.03, 16, 0, M["brass"], "y", .035); q.box((1.9, 1.5, .5), (0, ey + .15, .78), M["iron2"], bevel=.05)
-        _at(q, (0, ey - .72, 1.95)).lathe([(.80, 0), (.90, 0), (.90, .05), (.80, .05), (.80, 0)], (0, 0, 0), blue, (PI / 2, 0, 0), 72)
+        blue = mat("arc", "bfe4ff", .4, 0, 11, light=True); CZ, G = 2.45, 1.70
+        q.cyl(1.12 * G, 1.6, (0, ey + .15, CZ), M["iron2"], "y", 80); [q.box((.055 * G, 1.4, .15 * G), (1.17 * G * math.cos(a), ey + .15, CZ + 1.17 * G * math.sin(a)), M["iron2"], (0, -a + PI / 2, 0), .012) for a in [2 * PI * i / 40 for i in range(40)]]; rivets(_at(q, (0, ey - .66, CZ)), 1.045 * G, 24, 0, M["brass"], "y", .045); q.box((3.0, 1.5, .5), (0, ey + .15, .72), M["iron2"], bevel=.05)
+        _at(q, (0, ey - .67, CZ)).lathe([(1.50, 0), (1.64, 0), (1.64, .06), (1.50, .06), (1.50, 0)], (0, 0, 0), blue, (PI / 2, 0, 0), 96)
         def rotor():
-            p = Place(); p.cyl(.62, .06, (0, 0, 0), M["steel"], "y", 48); p.cyl(.36, .62, (0, -.36, 0), M["iron2"], "y", 40); p.cyl(.10, .9, (0, -.4, 0), M["steel"], "y", 20); rivets(p, .50, 6, -.04, M["brass"], "y", .05)
-            for i in range(12): a = i * PI / 6; p.box((.10, .10, .03), (.70 * math.cos(a), .0, .70 * math.sin(a)), M["brass"], (0, -a, 0), .006)
-        ro = stamp("rotor", rotor, Matrix.Translation((0, ey - .74, 1.95))); spin(ro, 1, rate * 1.9, frames, 0, stop)
-        for i, x in enumerate((-1.75, 1.75)): pipe(q, [(x * .55, ey - .2, 1.0), (x, ey - .2, 1.0), (x, ey - .2, .55), (x * 1.9, ey - .2, .55), (x * 1.9, ey + 1.6, .55)], .05, M["brass"], M["brass"], 1.2)
-        pn = _at(q, (3.35, ey + .7, 0)); pn.box((1.7, .16, 2.1), (0, 0, 1.55), mat("slate", "33383b", .4)); [gauge(pn, (-.5 + .5 * j, -.13, 2.2), M["brass"], M["face"], M["dark"], 0, .17) for j in range(3)]
+            p = Place(); p.lathe([(1.12, -.05), (1.36, -.05), (1.36, .05), (1.12, .05), (1.12, -.05)], (0, 0, 0), M["steel"], (PI / 2, 0, 0), 72); p.cyl(.60, .10, (0, 0, 0), M["steel"], "y", 48); p.cyl(.44, .70, (0, -.40, 0), M["iron2"], "y", 48); p.cyl(.12, 1.0, (0, -.45, 0), M["steel"], "y", 24); rivets(p, .52, 8, -.06, M["brass"], "y", .035)
+            for i in range(8): a = i * PI / 4; p.rod((.55 * math.cos(a), 0, .55 * math.sin(a)), (1.18 * math.cos(a), 0, 1.18 * math.sin(a)), .07, M["iron2"])
+            for i in range(24): a = i * PI / 12; p.box((.13, .11, .05), (1.24 * math.cos(a), -.03, 1.24 * math.sin(a)), M["brass"], (0, -a, 0), .006)
+        ro = stamp("rotor", rotor, Matrix.Translation((0, ey - .70, CZ))); spin(ro, 1, rate * .55, frames, 0, stop)
+        for i, x in enumerate((-2.3, 2.3)): pipe(q, [(x * .72, ey - .2, 1.0), (x, ey - .2, 1.0), (x, ey - .2, .55), (x * 1.9, ey - .2, .55), (x * 1.9, ey + 1.6, .55)], .05, M["brass"], M["brass"], 1.2)
+        pn = _at(q, (3.75, ey + .7, 0)); pn.box((1.7, .16, 2.1), (0, 0, 1.55), mat("slate", "33383b", .4)); [gauge(pn, (-.5 + .5 * j, -.13, 2.2), M["brass"], M["face"], M["dark"], 0, .17) for j in range(3)]
         for j in range(3): pn.rod((-.5 + j * .5, -.1, 1.25), (-.5 + j * .5, -.42, 1.55), .022, M["brass"]); pn.ball(.05, (-.5 + j * .5, -.42, 1.57), M["dark"])
-        al = ak.area_light("arcl", (0, ey - 1.9, 2.0), (.62, .84, 1.0), 1.2, 330, (0, 8, 1.2))
-        for f in range(1, frames + 3, 3): ak.key(al.data, "energy", f, 330 * (rnd.uniform(.2, 1.3) if f < 14 else rnd.uniform(.92, 1.06)), "LINEAR")
-        me, _ = beltmesh("main", 0, 0, .625, 0, 1.95 - SHAFT, .375, M["leather"], .14)
+        al = ak.area_light("arcl", (0, ey - 2.0, 2.4), (.62, .84, 1.0), 1.8, 360, (0, 8, 1.2))
+        for f in range(1, frames + 3, 3): ak.key(al.data, "energy", f, 360 * (rnd.uniform(.3, 1.3) if 84 < f < 96 else rnd.uniform(.95, 1.04)), "LINEAR")
+        me, _ = beltmesh("main", 0, 0, .625, 0, 2.45 - SHAFT, .455, M["leather"], .14)
     o = put("main", me, Matrix.Translation((0, ey - (.3 if not motor else 1.1) + (.3 if not motor else 0), SHAFT)), None); o.modifiers.new("s", "SOLIDIFY").thickness = .014
     if motor: top.location.y = ey - 1.1
     return q
@@ -338,7 +340,7 @@ def steam(M, frames, spots):
     m = bpy.data.materials.new("steam"); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value = (1, .96, .9, 1); b.inputs["Roughness"].default_value = 1
     lw, ma, oi, mu = (nt.nodes.new("ShaderNode" + k) for k in ("LayerWeight", "Math", "ObjectInfo", "Math")); ma.operation, ma.inputs[0].default_value = "SUBTRACT", 1.0; lw.inputs[0].default_value = .5; nt.links.new(lw.outputs["Facing"], ma.inputs[1]); mu.operation = "MULTIPLY"; pw = nt.nodes.new("ShaderNodeMath"); pw.operation, pw.inputs[1].default_value = "POWER", 2.4; nt.links.new(ma.outputs[0], pw.inputs[0]); nt.links.new(pw.outputs[0], mu.inputs[0]); nt.links.new(oi.outputs["Alpha"], mu.inputs[1]); nt.links.new(mu.outputs[0], b.inputs["Alpha"]); m.cycles.emission_sampling = "NONE"
     for (x, y, z, dx) in spots:
-        for i in range(9):
+        for i in range(12):
             o = put("puff", cached("puff", lambda: Place().ball(.3, (0, 0, 0), m)), Matrix(), None); o.visible_shadow = False; t0 = -26 + i * 11 + rnd.uniform(-3, 3); a = rnd.uniform(-.2, .2)
             for j in range(5): u = j / 4; ak.key(o, "location", t0 + 40 * u, (x + (dx * u ** .6) + a * u, y + a * u, z + 1.7 * u ** 1.2), "LINEAR"); k = .18 + 1.9 * u ** .7; ak.key(o, "scale", t0 + 40 * u, (k, k, k * .8), "LINEAR"); ak.key(o, "color", t0 + 40 * u, (1, 1, 1, .30 * (1 - u) * min(1, u * 6 + .2)), "LINEAR")
 
@@ -358,11 +360,10 @@ def lights(new):
         ak.world((.40, .47, .56), 1.0); l = bpy.data.lights.new("sun", "SUN"); l.energy, l.angle, l.color = 5.0, math.radians(1.2), (1.0, .83, .63); o = bpy.data.objects.new("sun", l); bpy.context.scene.collection.objects.link(o); return o
 
 
-def shotcam(keys):
-    cd = bpy.data.cameras.new("cam"); cam = bpy.data.objects.new("cam", cd); aim = bpy.data.objects.new("aim", None); s = bpy.context.scene; s.collection.objects.link(cam); s.collection.objects.link(aim); s.camera = cam
-    ct = cam.constraints.new("TRACK_TO"); ct.target, ct.track_axis, ct.up_axis = aim, "TRACK_NEGATIVE_Z", "UP_Y"; cd.clip_end, cd.dof.use_dof = 300, True
-    for f, loc, tg, lens, fd, fs in keys:
-        ak.key(cam, "location", f, loc); ak.key(aim, "location", f, tg); ak.key(cd, "lens", f, lens); ak.key(cd.dof, "focus_distance", f, fd); ak.key(cd.dof, "aperture_fstop", f, fs)
+def camera_move():
+    """Down the aisle to the wheel, a breath, then back out, up and over."""
+    return fly([(1, (-.55, -1.6, 1.55), (.25, 20, 2.9), 25, 9), (26, (-.45, 2.4, 1.75), (.10, 20.4, 2.7), 25.5, 9), (56, (-.15, 10.6, 2.10), (0, 20.4, 2.5), 26.5, 8), (80, (0, 14.4, 2.35), (0, 20.4, 2.45), 27, 6), (106, (.05, 14.8, 2.40), (0, 20.4, 2.45), 27, 5.6), (134, (.25, 8.4, 2.45), (-.05, 20.4, 2.3), 25.5, 9), (160, (.35, 1.0, 2.9), (-.05, 13.0, 1.6), 24, 9), (178, (.20, -2.6, 4.6), (0, 10.0, .8), 23.5, 12),
+                (200, (-.30, -4.9, 8.4), (0, 8.4, .1), 24, 15), (226, (-1.2, -6.3, 11.2), (.05, 7.8, 0), 25, 17), (252, (-.9, -6.5, 10.2), (.05, 7.5, .1), 25.5, 16), (288, (1.3, -6.0, 6.0), (0, 7.2, .5), 26, 13)], ALL, 9.5)
 
 
 def relaid(M, frames, today, move):
@@ -374,11 +375,11 @@ def relaid(M, frames, today, move):
         a0, a1 = 2 * PI * i / n - PI / 2, 2 * PI * (i + 1) / n - PI / 2
         for k_, w_ in ((1, .13), (.40, .06)):
             (x0, y0), (x1, y1) = at(a0, k_), at(a1, k_); L_ = math.dist((x0, y0), (x1, y1)); o = q.box((L_ + .02, w_, .014), ((x0 + x1) / 2, (y0 + y1) / 2, .007), glow, (0, 0, math.atan2(y1 - y0, x1 - x0)), 0); 
-            if move: f = 14 + i * .30; ak.key(o, "scale", 1, (0, 0, 0), "CONSTANT"); ak.key(o, "scale", f, (1, 1, 1), "CONSTANT")
+            if move: f = MOVE + 20 + i * .34; ak.key(o, "scale", 1, (0, 0, 0), "CONSTANT"); ak.key(o, "scale", f, (1, 1, 1), "CONSTANT")
     k = 5 if today else 8
     for i in range(k):
         a = 2 * PI * i / k + (-PI / 2 if today else PI / 8); x, y = at(a); (x0, y0), (x1, y1) = at(a, .40), at(a, .97); sp = q.box((math.dist((x0, y0), (x1, y1)), .06, .014), ((x0 + x1) / 2, (y0 + y1) / 2, .007), glow, (0, 0, math.atan2(y1 - y0, x1 - x0)), 0)
-        if move: ak.key(sp, "scale", 1, (0, 0, 0), "CONSTANT"); ak.key(sp, "scale", 26 + i, (.02, 1, 1)); ak.key(sp, "scale", 36 + i, (1, 1, 1))
+        if move: ak.key(sp, "scale", 1, (0, 0, 0), "CONSTANT"); ak.key(sp, "scale", MOVE + 34 + i, (.02, 1, 1)); ak.key(sp, "scale", MOVE + 48 + i, (1, 1, 1))
         if today:
             before = set(bpy.data.objects); warm = mat(f"warm{i}", "ffd9a0", .5, 0, 6, light=True); PLACES[i](Place(0, 0, 0, 0, 1.0), ip, warm, people=False); objs = [o for o in bpy.data.objects if o not in before]
             for spots, yw, wi, k_ in PEOPLE[i]: worker(Place(*spots, 0, yw, k_), M, wi, reach=i in (0, 1, 3), cap=False)
@@ -389,29 +390,24 @@ def relaid(M, frames, today, move):
             e_ = bpy.data.objects.new("station", None); bpy.context.scene.collection.objects.link(e_); stamp("lathe", lambda: lathe_tool(Place(), M), Matrix(), e_); s_ = stamp("spindle", lambda: spindle(Place(), M), Matrix.Translation((0, 0, 1.22)), e_); spin(s_, 0, 2.4, frames, i)
             stamp("own", lambda: (Place().cyl(.17, .40, (-.67, .42, .52), M["enamel"], "y", 32), Place().lathe([(.10, 0), (.14, 0), (.14, .02), (.10, .02), (.10, 0)], (-.67, .215, .52), glow, (PI / 2, 0, 0), 36)), Matrix(), e_); wi = i; stamp(f"worker{i % 4}", lambda: worker(Place(), M, wi), Place(.05, -.75, 0, 0).m, e_)
             sx = 1 if math.cos(a) > 0 else -1; row = sorted([j for j in range(k) if (math.cos(2 * PI * j / k + PI / 8) > 0) == (sx > 0)], key=lambda j: math.sin(2 * PI * j / k + PI / 8)).index(i)
-            p0, y0r = (sx * SX, .8 + row * STEPY * 1.35, 0), PI / 2 if sx > 0 else -PI / 2; y1r = a + PI / 2
+            p0, y0r = (sx * SX, .4 + ((1, 2, 3, 5) if sx > 0 else (0, 2, 3, 4))[row] * STEPY, 0), PI / 2 if sx > 0 else -PI / 2; y1r = a + PI / 2
             while y1r - y0r > PI: y1r -= 2 * PI
             while y1r - y0r < -PI: y1r += 2 * PI
-            for f, p_, r_ in ((4 + row * 2, p0, y0r), (28 + row * 2, (x, y, 0), y1r)): ak.key(e_, "location", f, p_); ak.key(e_, "rotation_euler", f, (0, 0, r_))
+            for f, p_, r_ in ((MOVE + 2 + row * 3, p0, y0r), (MOVE + 36 + row * 3, (x, y, 0), y1r)): ak.key(e_, "location", f, p_); ak.key(e_, "rotation_euler", f, (0, 0, r_))
 
 
 def build(name, out):
-    _lib.clear(); rnd.seed(11); s = start((1920, 1080), 10, .55 if name[0] in "123" else .22); n = FRAMES[name]; s.frame_end = n; new = name[0] in "45"; M = palette(new)
-    s.render.use_motion_blur, s.render.motion_blur_shutter = True, .30; c = s.cycles; c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = 4, 3, 2, 0, 12; c.adaptive_threshold = .06; c.denoising_prefilter = "FAST"
+    _lib.clear(); rnd.seed(11); new = name in ("3_relaid", "4_today"); s = start((1920, 1080), 8, .22 if new else .55); s.frame_start, s.frame_end = RANGES[name]; M = palette(new)
+    s.render.use_motion_blur, s.render.motion_blur_shutter = True, .5; c = s.cycles; c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = 4, 3, 2, 0, 12; c.adaptive_threshold = .06; c.denoising_prefilter = "FAST"
     sun = lights(new)
-    if name == "1_steam":
-        room(M); old_floor(M, n); steam(M, n, [(-3.0, 19.0, 3.0, .5), (1.75, 13.6, 4.4, .4), (-7.0, 5.2, 2.9, .9), (7.0, 9.2, 2.9, -.9)]); dust(M, 160, n)
-        shotcam([(1, (-.95, -2.7, 1.55), (.5, 14, 3.4), 24, 5.5, 5.6), (n, (-.35, 1.9, 2.0), (.15, 19, 2.9), 27, 9, 5.6)])
-    elif name == "2_swap":
-        room(M); old_floor(M, n, motor=True); dust(M, 90, n); shotcam([(1, (2.1, 14.2, 1.35), (.25, 20, 2.3), 25, 5.6, 4), (n, (-1.3, 15.2, 1.75), (-.05, 20, 2.7), 27, 4.9, 4)])
-    elif name == "3_let_go":
-        room(M); old_floor(M, n, motor=True, drop=8, stop=(1, 16)); dust(M, 120, n); shotcam([(1, (.5, -2.2, 1.25), (-.7, 9, 2.7), 24, 5, 5.6), (n, (.25, -1.3, 1.10), (-.5, 9, 2.2), 25, 5, 5.6)])
+    if not new:
+        room(M); old_floor(M, ALL, motor=name == "2_motor", drop=DROP if name == "2_motor" else None, stop=STOP); dust(M, 170, ALL)
+        if name == "1_steam": steam(M, ALL, [(-3.0, 19.0, 3.0, .5), (1.75, 13.6, 4.4, .4), (-7.0, 5.2, 2.9, .9), (7.0, 9.2, 2.9, -.9)])
     else:
-        relaid(M, n, name == "5_today", name == "4_relaid"); ak.key(sun, "rotation_euler", 1, (math.radians(47), 0, math.radians(-66))); ak.key(sun, "rotation_euler", n, (math.radians(42), 0, math.radians(-60)))
-        shotcam([(1, (-.6, -4.4, 4.6), (.1, 8.4, .4), 22, 11, 5.6), (n, (-1.9, -6.6, 11.8), (.1, 7.7, 0), 25, 18, 5.6)] if name == "4_relaid" else [(1, (-1.7, -6.4, 9.6), (0, 7.3, 0), 25, 17, 5.6), (n, (1.5, -5.9, 5.3), (0, 7.2, .55), 26, 13, 5.6)])
-    ak.bloom(1.5, .20, .6, 0); s.frame_set(1); ak.save(out); print("SHOT", name, len(bpy.data.objects), flush=True)
+        relaid(M, ALL, name == "4_today", name == "3_relaid"); ak.key(sun, "rotation_euler", 160, (math.radians(47), 0, math.radians(-66))); ak.key(sun, "rotation_euler", ALL, (math.radians(42), 0, math.radians(-58)))
+    camera_move(); ak.bloom(1.5, .20, .6, 0); s.frame_set(s.frame_start); ak.save(out); print("STATE", name, len(bpy.data.objects), flush=True)
 
 
 if __name__ == "__main__":
     a = ak.argv()
-    for nm in a[1:] or FRAMES: build(nm, f"{a[0]}/{nm}.blend")
+    for nm in a[1:] or RANGES: build(nm, f"{a[0]}/{nm}.blend")
