@@ -9,7 +9,7 @@ export function contact(c) {
 }
 export function answers(a) {
   if (a == null) return { value: null };
-  const keys = ['who', 'pain', 'volume', 'same', 'know', 'stakes', 'data', 'used'];
-  const v = Object.fromEntries(keys.map((k) => [k, clip(a[k], 20)]));
+  const v = Object.fromEntries(['who', 'kind', 'job', 'first', 'memory', 'rules', 'loop', 'data', 'tool'].map((k) => [k, clip(a[k], 20)]));
+  v.words = clip(a.words, 300);
   return isComplete(v) ? { value: v } : { error: 'Some quiz answers are missing.' };
 }

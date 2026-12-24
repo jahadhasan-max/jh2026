@@ -67,7 +67,7 @@ export function Book({ store, answers }: { store: Store | null; answers: Answers
     <section className="book">
       <div className="book-head">
         <h1>Pick a time to talk</h1>
-        {answers ? <p>We will bring your readiness check: <b>{STAGES[score(answers).stage].name}</b>, starting with “{labelFor(answers, 'pain').toLowerCase()}”.</p> : <p>Bring one job that eats your time. We will tell you honestly whether AI should touch it.</p>}
+        {answers ? <p>We will have your check in front of us: <b>{STAGES[score(answers).stage as keyof typeof STAGES].name.toLowerCase()}</b>, starting with “{labelFor(answers, 'job')}”.</p> : <p>Bring one part of your work. We will take it apart together and show you what it looks like built around AI.</p>}
       </div>
       {error ? <Banner status="error" title={error} /> : null}
       {!open ? (error ? null : <p role="status">Loading open times…</p>) : (

@@ -27,7 +27,7 @@ function App() {
       <header className="bar">
         <a className="brand" href="#check"><span className="badge" aria-hidden="true">ai</span><span className="brand-name">AI Is The Business</span></a>
         <nav aria-label="Main">
-          <a href="#check" aria-current={page === 'check' ? 'page' : undefined}>Readiness check</a>
+          <a href="#check" aria-current={page === 'check' ? 'page' : undefined}>AI native check</a>
           <a href="#book" aria-current={page === 'book' ? 'page' : undefined}>Book a time</a>
           {owner || page === 'dashboard' ? <a href="#dashboard" aria-current={page === 'dashboard' ? 'page' : undefined}>Dashboard</a> : null}
         </nav>

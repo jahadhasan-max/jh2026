@@ -9,12 +9,15 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
 import { Table } from '@astryxdesign/core/Table';
 import { TextInput } from '@astryxdesign/core/TextInput';
-import { labelFor, questions, score, STAGES } from '../../shared/quiz.js';
+import { isComplete, labelFor, questions, score, STAGES } from '../../shared/quiz.js';
 import type { Booking, Lead, OwnerData, Settings, Status, Store } from '../store';
 import { clock, day, save } from './Book';
 import { sample } from './sample';
 
 const STATUS: { value: Status; label: string }[] = [{ value: 'new', label: 'New' }, { value: 'contacted', label: 'Contacted' }, { value: 'won', label: 'Won' }, { value: 'closed', label: 'Closed' }];
+type Stage = keyof typeof STAGES;
+/** Older checks had other questions. They count as people, not as results. */
+const result = (l: Lead) => (isComplete(l.answers) ? score(l.answers!) : null);
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const ago = (ms: number) => { const h = Math.round((Date.now() - ms) / 36e5); return h < 1 ? 'Just now' : h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`; };
 const csvCell = (v: unknown) => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
@@ -82,9 +85,9 @@ function SignIn({ store, onIn }: { store: Store; onIn: () => void }) {
 
 function Overview({ d, upcoming, fresh, lead, onOpen, onCancel }: { d: OwnerData; upcoming: Booking[]; fresh: Lead[]; lead: (id: string) => Lead | undefined; onOpen: (id: string) => void; onCancel: (b: Booking) => void }) {
   const [asking, setAsking] = useState<string | null>(null);
-  const tz = d.settings.tz, taken = d.leads.filter((l) => l.answers);
-  const pains = useMemo(() => { const m = new Map<string, number>(); taken.forEach((l) => { const k = labelFor(l.answers!, 'pain'); m.set(k, (m.get(k) ?? 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]); }, [d]);
-  const stages = (['go', 'small', 'wait'] as const).map((k) => [STAGES[k].name, taken.filter((l) => score(l.answers!).stage === k).length] as const);
+  const tz = d.settings.tz, taken = d.leads.filter((l) => result(l));
+  const pains = useMemo(() => { const m = new Map<string, number>(); taken.forEach((l) => { const k = labelFor(l.answers!, 'job'); m.set(k, (m.get(k) ?? 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]); }, [d]);
+  const stages = (Object.keys(STAGES) as Stage[]).map((k) => [STAGES[k].name, taken.filter((l) => result(l)!.stage === k).length] as const);
   if (!d.leads.length) return <EmptyState title="No bookings yet" description="When someone books a time, they show up here with their quiz answers. Take the check yourself to try it." actions={<Button label="Take the check" variant="primary" href="#check" />} />;
   return (
     <div className="overview">
@@ -94,15 +97,15 @@ function Overview({ d, upcoming, fresh, lead, onOpen, onCancel }: { d: OwnerData
         {upcoming.length ? <ol>{upcoming.slice(0, 12).map((b) => { const l = lead(b.lead); return (
           <li key={b.id}>
             <time dateTime={new Date(b.start).toISOString()}><b>{clock(b.start, tz)}</b>{day(b.start, tz)}</time>
-            <button type="button" className="link" onClick={() => onOpen(b.lead)}><b>{l?.name}</b><span>{d.settings.sessions.find((s) => s.id === b.session)?.name}{l?.answers ? `, ${labelFor(l.answers, 'pain').toLowerCase()}` : ''}</span></button>
+            <button type="button" className="link" onClick={() => onOpen(b.lead)}><b>{l?.name}</b><span>{d.settings.sessions.find((s) => s.id === b.session)?.name}{l && result(l) ? `, ${labelFor(l.answers!, 'job')}` : ''}</span></button>
             {asking === b.id ? <span className="sure"><Button label="Yes, cancel it" variant="destructive" size="sm" onClick={() => { setAsking(null); onCancel(b); }} /><Button label="Keep" variant="ghost" size="sm" onClick={() => setAsking(null)} /></span> : <Button label="Cancel" variant="ghost" size="sm" onClick={() => setAsking(b.id)} />}
           </li>); })}</ol> : <p>Nothing booked.</p>}
         <p className="fine">Cancelling frees the time. It does not email them, so please tell them yourself.</p>
       </div>
       <div className="insight">
-        <h2>What they want help with</h2>
+        <h2>What they want to rebuild</h2>
         <ul className="rank">{pains.map(([k, n]) => <li key={k}><span>{k}</span><i style={{ width: `${(n / pains[0][1]) * 100}%` }} /><b>{n}</b></li>)}</ul>
-        <h2>How ready they are</h2>
+        <h2>How AI native they are</h2>
         <ul className="rank">{stages.map(([k, n]) => <li key={k}><span>{k}</span><i style={{ width: `${(n / Math.max(1, ...stages.map((s) => s[1]))) * 100}%` }} /><b>{n}</b></li>)}</ul>
       </div>
     </div>
@@ -112,7 +115,7 @@ function Overview({ d, upcoming, fresh, lead, onOpen, onCancel }: { d: OwnerData
 function Leads({ leads, onOpen, onStatus }: { leads: Lead[]; onOpen: (id: string) => void; onStatus: (id: string, s: Status) => void }) {
   const [find, setFind] = useState(''), [only, setOnly] = useState('all');
   const rows = leads.filter((l) => (only === 'all' || l.status === only) && `${l.name} ${l.email} ${l.note}`.toLowerCase().includes(find.trim().toLowerCase()));
-  const csv = () => save('leads.csv', [['When', 'Name', 'Email', 'Status', 'Result', 'Wants help with', 'Note'], ...rows.map((l) => [new Date(l.at).toISOString(), l.name, l.email, l.status, l.answers ? STAGES[score(l.answers).stage].name : '', l.answers ? labelFor(l.answers, 'pain') : '', l.note])].map((r) => r.map(csvCell).join(',')).join('\r\n'));
+  const csv = () => save('leads.csv', [['When', 'Name', 'Email', 'Status', 'Level', 'Wants to rebuild', 'In their words', 'Note'], ...rows.map((l) => { const r = result(l); return [new Date(l.at).toISOString(), l.name, l.email, l.status, r ? STAGES[r.stage as Stage].name : '', r?.label ?? '', r?.today ?? '', l.note]; })].map((r) => r.map(csvCell).join(',')).join('\r\n'));
   return (
     <div className="leads">
       <div className="tools">
@@ -122,8 +125,8 @@ function Leads({ leads, onOpen, onStatus }: { leads: Lead[]; onOpen: (id: string
       </div>
       <Table<Lead & Record<string, unknown>> data={rows as any} idKey="id" hasHover emptyState={<EmptyState title={leads.length ? 'No one matches' : 'No leads yet'} isCompact />} columns={[
         { key: 'name', header: 'Name', renderCell: (l) => <button type="button" className="link" onClick={() => onOpen(l.id)}><b>{l.name}</b><span>{l.email}</span></button> },
-        { key: 'pain', header: 'Wants help with', renderCell: (l) => (l.answers ? labelFor(l.answers, 'pain') : 'Did not take the check') },
-        { key: 'result', header: 'Result', renderCell: (l) => { if (!l.answers) return ''; const k = score(l.answers).stage; return <Badge variant={k === 'go' ? 'green' : k === 'small' ? 'yellow' : 'neutral'} label={STAGES[k].name} />; } },
+        { key: 'job', header: 'Wants to rebuild', renderCell: (l) => result(l)?.label ?? 'Did not take the check' },
+        { key: 'result', header: 'Level', renderCell: (l) => { const k = result(l)?.stage as Stage | undefined; return k ? <Badge variant={k === 'native' ? 'green' : k === 'half' ? 'teal' : k === 'bolted' ? 'yellow' : 'neutral'} label={STAGES[k].name} /> : ''; } },
         { key: 'at', header: 'When', renderCell: (l) => ago(l.at) },
         { key: 'status', header: 'Status', renderCell: (l) => <Selector label={`Status for ${l.name}`} isLabelHidden size="sm" options={STATUS} value={l.status} onChange={(v: any) => onStatus(l.id, v)} /> },
       ]} />
@@ -132,7 +135,7 @@ function Leads({ leads, onOpen, onStatus }: { leads: Lead[]; onOpen: (id: string
 }
 
 function LeadCard({ lead, booking, settings, onClose, onStatus, onDelete }: { lead: Lead; booking?: Booking; settings: Settings; onClose: () => void; onStatus: (s: Status) => void; onDelete: () => void }) {
-  const [sure, setSure] = useState(false), r = lead.answers ? score(lead.answers) : null;
+  const [sure, setSure] = useState(false), r = result(lead);
   return (
     <>
       <DialogHeader title={lead.name} onOpenChange={() => onClose()} />
@@ -141,9 +144,11 @@ function LeadCard({ lead, booking, settings, onClose, onStatus, onDelete }: { le
         {booking ? <p><b>{settings.sessions.find((s) => s.id === booking.session)?.name}</b>, {day(booking.start, settings.tz)} at {clock(booking.start, settings.tz)}</p> : null}
         {lead.note ? <blockquote>{lead.note}</blockquote> : null}
         {r ? <>
-          <h3>{STAGES[r.stage].name}: {r.first.title.toLowerCase()}</h3>
-          <ul>{r.reasons.map((x) => <li key={x}>{x}</li>)}</ul>
-          <dl className="qa">{questions(lead.answers!.who).map((q) => <div key={q.id}><dt>{q.title}</dt><dd>{labelFor(lead.answers!, q.id)}</dd></div>)}</dl>
+          <h3>{r.label}</h3>
+          {r.today ? <blockquote>{r.today}</blockquote> : null}
+          <p><b>{STAGES[r.stage as Stage].name}.</b> Weakest part: {r.weakest.toLowerCase()}.</p>
+          <p><b>Show them:</b> {r.native}</p>
+          <dl className="qa">{questions(lead.answers).filter((q) => !q.text).map((q) => <div key={q.id}><dt>{q.title}</dt><dd>{labelFor(lead.answers!, q.id)}</dd></div>)}</dl>
         </> : <p>They booked without taking the check.</p>}
         <div className="acts">
           <Selector label="Status" isLabelHidden options={STATUS} value={lead.status} onChange={(v: any) => onStatus(v)} />

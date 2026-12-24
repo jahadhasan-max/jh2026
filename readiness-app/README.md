@@ -1,8 +1,8 @@
 # Readiness app
 
-A quiz, a booking page and an owner dashboard for AI Is The Business.
+A check, a booking page and an owner dashboard for AI Is The Business. The idea behind it: people already have the tools, and bolting them onto the old way of working does not get far. This shows one part of someone’s work rebuilt around AI.
 
-- `#check`: eight questions, a plain-rules result (ready for a pilot, start small, not this one yet) and a first step
+- `#check`: ten questions, then one part of their work three ways (today, AI bolted on, AI native), steps from their weakest point, and instructions to copy. No email needed
 - `#book`: open times in the visitor's own time zone, no double-booking, calendar file
 - `#dashboard`: upcoming bookings, leads with their quiz answers, status, CSV export, opening hours
 
@@ -36,6 +36,6 @@ OWNER_PASSWORD='at least 12 characters' INSECURE_COOKIE=1 npm start    # http://
 
 ## Where things are
 
-`shared/` quiz scoring, time slots and validation, used by both sides. `server/` the API. `src/` the screens.
+`shared/` the check (`quiz.js`), what it teaches (`playbooks.js`, `native.js`), time slots and validation, used by both sides. `server/` the API. `src/` the screens.
 `npm test` covers scoring for every combination of answers, clock changes, a ten-way race for one slot, and owner-only access.
 `npm run build:page` makes a single-file copy that can run as a private Claude artifact.

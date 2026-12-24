@@ -1,38 +1,46 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { questions, score, isComplete, PAINS } from '../shared/quiz.js';
+import { questions, score, isComplete, asText } from '../shared/quiz.js';
+import { PLAYBOOKS } from '../shared/playbooks.js';
+import { answers as checkAnswers } from '../shared/validate.js';
 import { DEFAULTS, openSlots, toUtc, dateIn, checkSettings, ics } from '../shared/slots.js';
 import { makeApp } from '../server/index.mjs';
 
-const best = { who: 'business', pain: 'questions', volume: 'daily', same: 'same', know: 'written', stakes: 'low', data: 'public', used: 'often' };
+const best = { who: 'business', kind: 'shop', job: 'answers', words: 'Do you do gluten-free?', first: 'polish', memory: 'again', rules: 'nobody', loop: 'move', data: 'public', tool: 'chatgpt' };
 const person = { name: 'Test Person', email: 'test@example.com', note: '', consent: true };
 const NOW = Date.parse('2027-01-04T15:00:00Z');                              // Monday, 10:00 in New York
 
-test('every combination of answers gives a full result', () => {
-  let n = 0;
-  for (const who of ['business', 'life']) {
-    const qs = questions(who).slice(1);
-    const walk = (i, a) => {
-      if (i === qs.length) {
-        assert.ok(isComplete(a)); const r = score(a);
-        assert.ok(['go', 'small', 'wait'].includes(r.stage) && r.first.title && r.first.prep);
-        if (r.stage === 'wait') assert.ok(r.reasons.length, 'a “not yet” must say why');
-        n++; return;
-      }
-      for (const o of qs[i].options) walk(i + 1, { ...a, [qs[i].id]: o.value });
-    };
-    walk(0, { who });
-  }
-  assert.equal(n, 12 * 3 ** 6);
+test('every path through the check ends in a complete plan', () => {
+  const seen = new Set(), levels = new Set(); let n = 0;
+  const walk = (i, a) => {
+    const q = questions(a)[i];
+    if (!q) {
+      const r = score(a);
+      if (!isComplete(a) || !(r.stage && r.label && r.bolt && r.native && r.keep.length >= 2 && r.parts.every((p) => p.value >= 0) && r.steps.length >= 4)) assert.fail(JSON.stringify(a));
+      if (n % 7 === 0) { const t = asText(a); assert.ok(!/undefined|null|NaN|\[object/.test(t), t); assert.ok(r.prompt.includes('Do not guess.')); }
+      seen.add(a.job); levels.add(r.stage); n++; return;
+    }
+    if (q.text) return walk(i + 1, { ...a, words: '' });
+    for (const o of q.options) walk(i + 1, { ...a, [q.id]: o.value });
+  };
+  walk(0, {});
+  assert.deepEqual([...seen].sort(), Object.keys(PLAYBOOKS).sort(), 'every playbook can be reached'); assert.equal(levels.size, 4); assert.ok(n > 10000);
 });
-test('sensitive and high-stakes work is never called ready', () => {
-  assert.equal(score(best).stage, 'go');
-  assert.equal(score({ ...best, stakes: 'high', data: 'sensitive' }).stage, 'wait');
-  assert.notEqual(score({ ...best, stakes: 'high', data: 'contact' }).stage, 'go');
+test('levels are earned, and the plan starts with the weakest part', () => {
+  assert.equal(score(best).stage, 'bolted');
+  assert.equal(score({ ...best, first: 'me', memory: 'none' }).stage, 'start');
+  assert.equal(score({ ...best, first: 'ai', memory: 'saved', rules: 'written', loop: 'source' }).stage, 'native');
+  const r = score({ ...best, first: 'ai', memory: 'saved', rules: 'written', loop: 'move' });
+  assert.equal(r.stage, 'half'); assert.equal(r.steps[0].id, 'loop'); assert.ok(r.steps.slice(1).every((s) => s.done));
 });
-test('each pain has its own advice', () => {
-  for (const who of ['business', 'life']) for (const [pain] of PAINS[who]) assert.ok(score({ ...best, who, pain }).first.title);
-  assert.equal(isComplete({ ...best, who: 'life', pain: 'followup' }), false);
+test('sensitive work always starts with keeping details out', () => {
+  const r = score({ ...best, data: 'sensitive' }); assert.equal(r.steps[0].id, 'care'); assert.match(r.prompt, /BRACKETS/);
+});
+test('their own words and tool reach the plan', () => {
+  const r = score({ ...best, words: 'Is the patio dog friendly?', tool: 'gemini' });
+  assert.match(r.prompt, /patio dog friendly/); assert.match(r.steps.find((s) => s.id === 'memory').text, /Gemini.*Gem/);
+  assert.equal(checkAnswers({ ...best, words: 'x'.repeat(900) }).value.words.length, 300);
+  assert.equal(isComplete({ ...best, job: 'quotes' }), false); assert.equal(isComplete({ who: 'business', pain: 'questions' }), false);
 });
 
 test('slots respect hours, notice, closed days and overlaps', () => {

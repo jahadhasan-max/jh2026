@@ -3,8 +3,8 @@
 export const DEFAULTS = {
   tz: 'America/New_York', days: [1, 2, 3, 4, 5], start: '09:00', end: '16:00', step: 30, noticeHours: 24, horizonDays: 30, closed: [],
   sessions: [
-    { id: 'intro', name: 'Intro call', minutes: 20, about: 'Tell us what eats your time. We tell you whether AI is worth it.' },
-    { id: 'audit', name: 'Workflow audit', minutes: 60, about: 'We map one repetitive job together and leave you with a plan.' },
+    { id: 'intro', name: 'Intro call', minutes: 20, about: 'Bring one question. Leave with a straight answer.' },
+    { id: 'audit', name: 'Working session', minutes: 60, about: 'We rebuild one part of your work around AI, together, so you can do the next one yourself.' },
   ],
 };
 
