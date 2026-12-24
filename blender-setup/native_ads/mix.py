@@ -36,6 +36,7 @@ for i, at in enumerate(C["voice"]):
 talk = np.zeros(n); hop = 480; e = np.array([np.abs(vo[i:i + 2400]).max() for i in range(0, n, hop)]) > .03
 for i in np.flatnonzero(e): talk[max(0, i * hop - 9600):i * hop + 16800] = 1
 w = np.hanning(int(.5 * SR)); w /= w.sum(); size = 1 << 21; talk = np.clip(np.fft.irfft(np.fft.rfft(talk, size) * np.fft.rfft(w, size), size)[len(w) // 2:len(w) // 2 + n], 0, 1)
-fx = bus * db(-C.get("duck", 7) * talk)[:, None]; out = fx + vo[:, None]; out *= (np.clip((DUR - clock) / .6, 0, 1) * np.minimum(1, clock / .03))[:, None]
+fx = bus * db(C.get("bed", 0) - C.get("duck", 7) * talk)[:, None]; out = fx + vo[:, None]; out *= (np.clip((DUR - clock) / .6, 0, 1) * np.minimum(1, clock / .03))[:, None]
+if len(sys.argv) > 5: np.savez(sys.argv[5], vo=vo, fx=fx)                                    # stems, for measuring
 sp = np.abs(vo) > .02; print(film, "voice over effects, dB:", round(float(20 * np.log10(np.sqrt((vo[sp] ** 2).mean()) / np.sqrt((fx[sp] ** 2).mean()))), 1), "peak", round(float(np.abs(out).max()), 2))
 out *= .8 / np.abs(out).max(); o = wave.open(OUT, "wb"); o.setnchannels(2); o.setsampwidth(2); o.setframerate(SR); o.writeframes((out * 32767).astype(np.int16).tobytes()); o.close()

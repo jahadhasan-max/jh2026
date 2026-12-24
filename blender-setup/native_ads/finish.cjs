@@ -3,8 +3,8 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
 const [film, dir, out] = [process.argv[2], path.resolve(process.argv[3]), path.resolve(process.argv[4])], A = +process.argv[5] || 1, Z = +process.argv[6] || 380, LAST = 288;
 const n4 = (i) => String(i).padStart(4, '0') + '.png', c01 = (x) => Math.min(1, Math.max(0, x)), eo = (x) => 1 - (1 - c01(x)) ** 4;
 // each caption: [first, last, words, shade behind it 0-1, pixels lower]
-const F = { watershed: { bg: '#ece6da', ink: '#1e2a2c', soft: '#3f5254', cap: [[50, 93, 'Most of us pour AI on top'], [94, 123, 'of the way we already work,'], [124, 160, 'and it just runs off.'], [167, 219, 'But reshape the ground it lands on,'], [220, 265, 'and it reaches everything you do.']] },
-  floor: { bg: '#17120e', ink: '#f6ead9', soft: '#d9b98a', cap: [[8, 73, 'For years, one engine ran the whole floor.'], [76, 110, 'When electricity came,', 0, 46], [112, 154, 'they only swapped the engine.'], [156, 188, 'The real change came'], [189, 238, 'when they rebuilt the floor around it.'], [244, 285, 'AI is that same moment.', 1]] } }[film];
+const F = { watershed: { bg: '#ece6da', ink: '#1e2a2c', soft: '#3f5254', cap: [[50, 89, 'Most of us pour AI on top'], [90, 116, 'of the way we already work,'], [117, 154, 'and it just runs off.'], [167, 211, 'But reshape the ground it lands on,'], [212, 256, 'and it reaches everything you do.']] },
+  floor: { bg: '#17120e', ink: '#f6ead9', soft: '#d9b98a', cap: [[8, 67, 'For years, one engine ran the whole floor.'], [76, 105, 'When electricity came,', 0, 46], [107, 147, 'they only swapped the engine.'], [156, 183, 'The real change came'], [184, 230, 'when they rebuilt the floor around it.'], [244, 283, 'AI is that same moment.', 1]] } }[film];
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1920, height: 1080 } }), page = path.join(out, `p${A}.html`);
@@ -15,7 +15,7 @@ const F = { watershed: { bg: '#ece6da', ink: '#1e2a2c', soft: '#3f5254', cap: [[
   await p.goto('file://' + page); await p.evaluate(() => document.fonts.ready);
   for (let i = A; i <= Z; i++) {
     const c = F.cap.find(([a, z]) => i >= a && i <= z), j = i - LAST;
-    const o = { src: i <= LAST ? 'file://' + path.join(dir, n4(i)) : null, cap: c && c[2], shade: c ? c[3] || 0 : 0, low: c ? c[4] || 0 : 0, q: c ? c01((i - c[0] + 1) / 5) * c01((c[1] + 1 - i) / 5) : 0, bg: c01((i - 278) / 11), name: eo((j + 2) / 13), line: eo((j - 42) / 14) };
+    const o = { src: i <= LAST ? 'file://' + path.join(dir, n4(i)) : null, cap: c && c[2], shade: c ? c[3] || 0 : 0, low: c ? c[4] || 0 : 0, q: c ? c01((i - c[0] + 1) / 5) * c01((c[1] + 1 - i) / 5) : 0, bg: c01((i - 278) / 11), name: eo((j + 2) / 13), line: eo((j - 39) / 14) };
     await p.evaluate(async (o) => { const $ = (x) => document.getElementById(x); if (o.src) { $('f').src = o.src; await $('f').decode(); } $('f').style.opacity = o.src ? 1 - o.bg : 0; $('cap').textContent = o.cap || ''; $('cap').style.opacity = o.q; $('cap').style.bottom = 84 - o.low + 'px'; $('sh').style.opacity = o.q * o.shade; $('n').firstElementChild.style.transform = `translateY(${(1 - o.name) * 236}px)`; $('l').firstElementChild.style.transform = `translateY(${(1 - o.line) * 100}px)`; }, o);
     await p.screenshot({ path: path.join(out, n4(i)) });
   }
