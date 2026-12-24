@@ -70,8 +70,9 @@ def voice(prefix, times, g=1.15):
     for i, at in enumerate(times):
         with wave.open(os.path.join(os.environ.get("VO") or os.path.join(here, "vo"), f"{prefix}{i + 1}.wav")) as w: a, rate = np.frombuffer(w.readframes(-1), np.int16) / 32768, w.getframerate()
         if rate == 24000: X = np.fft.rfft(a); a = np.fft.irfft(np.pad(X, (0, len(a) + 1 - len(X))), 2 * len(a)) * 2
-        a = band(a, 75, None) + .22 * band(a, 3500, None)
-        e = np.sqrt(np.convolve(a ** 2, np.ones(480) / 480, "same") + 1e-9); a = a * (np.maximum(e, .02) / .14) ** -.38; a *= .42 / np.abs(a).max(); j = int(at * SR); a = a[:n - j]; vo[j:j + len(a)] += a * g
+        if os.environ.get("VO"): act = a[np.abs(a) > .02]; a = a * .115 / np.sqrt((act ** 2).mean()); a = np.where(np.abs(a) > .42, np.sign(a) * (.42 + np.tanh((np.abs(a) - .42) / .2) * .2), a)        # already finished: only match loudness
+        else: a = band(a, 75, None) + .22 * band(a, 3500, None); e = np.sqrt(np.convolve(a ** 2, np.ones(480) / 480, "same") + 1e-9); a = a * (np.maximum(e, .02) / .14) ** -.38; a *= .42 / np.abs(a).max()
+        j = int(at * SR); a = a[:n - j]; vo[j:j + len(a)] += a * g
 
 
 def watershed():
@@ -149,9 +150,10 @@ def floor():
 
 
 dict(watershed=watershed, floor=floor)[sys.argv[1]]()
-env = np.convolve(np.abs(vo), np.ones(7200) / 7200, "same"); duck = 1 - .74 * np.clip(env / .05, 0, 1); k = int(1.5 * SR); size = 1 << 21; out = dry.copy()
+env = np.convolve(np.abs(vo), np.ones(7200) / 7200, "same"); talk = np.clip(env / .03, 0, 1); w_ = np.hanning(int(.75 * SR)); w_ /= w_.sum(); talk = np.fft.irfft(np.fft.rfft(np.maximum.reduce([np.roll(talk, k_) for k_ in range(-9600, 9601, 2400)]), 1 << 21) * np.fft.rfft(w_, 1 << 21), 1 << 21)[len(w_) // 2:len(w_) // 2 + n]; talk = np.clip(talk, 0, 1)
+k = int(1.5 * SR); size = 1 << 21; out = dry.copy()
 for c in (0, 1):
-    ir = band(rng.standard_normal(k), 180, 5200) * np.exp(-np.arange(k) / SR * (4.0 if sys.argv[1] == "floor" else 5.5)); ir /= np.sqrt((ir ** 2).sum()); out[:, c] += .55 * np.fft.irfft(np.fft.rfft(room[:, c], size) * np.fft.rfft(ir, size), size)[:n]; out[:, c] = out[:, c] * duck + vo * .95
+    ir = band(rng.standard_normal(k), 180, 5200) * np.exp(-np.arange(k) / SR * (4.0 if sys.argv[1] == "floor" else 5.5)); ir /= np.sqrt((ir ** 2).sum()); out[:, c] += .55 * np.fft.irfft(np.fft.rfft(room[:, c], size) * np.fft.rfft(ir, size), size)[:n]; soft = band(out[:, c], None, 900, 2); out[:, c] = out[:, c] * (1 - talk) * 1.0 + (soft * .17 + out[:, c] * .035) * talk + vo * .95          # under the voice the effects step back and lose their edge, slowly in and out
 speech = lambda x: band(x, 300, 3400); m = env > .02
 print(sys.argv[1], "voice over everything else, dB:", [round(float(20) * np.log10(np.sqrt((speech(vo * .95)[a:b][m[a:b]] ** 2).mean()) / np.sqrt((speech(out.mean(1) - vo * .95)[a:b][m[a:b]] ** 2).mean())), 1) for a, b in [(int(p * SR), int(q * SR)) for p, q in dict(watershed=((2, 6.8), (7, 9), (9, 10.9), (12, 15.6)), floor=((.3, 3), (3.1, 6.2), (6.3, 10), (10.1, 12.1), (12.1, 15.7)))[sys.argv[1]]]])
 out = np.tanh(out * 1.05); out *= .86 / np.abs(out).max(); out *= np.clip((DUR - clock) / .4, 0, 1)[:, None] * np.minimum(1, clock / .02)[:, None]
