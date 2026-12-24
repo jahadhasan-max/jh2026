@@ -89,7 +89,7 @@ def watershed():
         t0 = F(46) + U(0, 1.0); rate = U(8.5, 11.5); g0 = U(.05, .13)
         for j in range(rng.integers(6, 13)): put(swell(.075, 260, 2300, .35), t0 + j / rate + U(-.006, .006), g0 * .93 ** j, np.clip(U(-1, 1) + j * U(-.1, .1), -1, 1), .15)
     # the ground turns: stone dragging on stone, then five locks
-    st = line((SHIFT - .05, 0), (SHIFT + .3, 1), (LOCK - .3, 1), (LOCK + .25, 0), (DUR, 0)); grind = band(rng.standard_normal(n), 45, 520); gate = np.interp(clock, np.arange(0, DUR, .011), (rng.random(len(np.arange(0, DUR, .011))) ** 2.2)); x = grind * (.35 + 1.5 * gate) * st; x *= .062 / (np.abs(x).std() + 1e-9); x = np.tanh(x)
+    st = line((SHIFT - .05, 0), (SHIFT + .3, 1), (LOCK - .3, 1), (LOCK + .25, 0), (DUR, 0)); grind = band(rng.standard_normal(n), 45, 520); gate = np.interp(clock, np.arange(0, DUR, .011), (rng.random(len(np.arange(0, DUR, .011))) ** 2.2)); x = grind * (.35 + 1.5 * gate) * st; x *= .036 / (np.abs(x).std() + 1e-9); x = np.tanh(x)
     dry[:, 0] += x; dry[:, 1] += np.roll(x, 420); room[:, 0] += x * .35; room[:, 1] += x * .35
     for i in range(5): put(thud(54 + i * 5, .7, 9, .8), F(200 - 12 + i * 3), .34, (-.6, -.2, .3, .6, 0)[i], .45); put(band(noise(.3), 300, 4200) * np.exp(-T(.3) * 22), F(200 - 12 + i * 3), .13, (-.6, -.2, .3, .6, 0)[i], .4)
     # and the water finds everyone
@@ -147,7 +147,7 @@ def floor():
 
 
 dict(watershed=watershed, floor=floor)[sys.argv[1]]()
-env = np.convolve(np.abs(vo), np.ones(7200) / 7200, "same"); duck = 1 - .62 * np.clip(env / .05, 0, 1); k = int(1.5 * SR); size = 1 << 21; out = dry.copy()
+env = np.convolve(np.abs(vo), np.ones(7200) / 7200, "same"); duck = 1 - .74 * np.clip(env / .05, 0, 1); k = int(1.5 * SR); size = 1 << 21; out = dry.copy()
 for c in (0, 1):
     ir = band(rng.standard_normal(k), 180, 5200) * np.exp(-np.arange(k) / SR * (4.0 if sys.argv[1] == "floor" else 5.5)); ir /= np.sqrt((ir ** 2).sum()); out[:, c] += .55 * np.fft.irfft(np.fft.rfft(room[:, c], size) * np.fft.rfft(ir, size), size)[:n]; out[:, c] = out[:, c] * duck + vo * .95
 speech = lambda x: band(x, 300, 3400); m = env > .02
