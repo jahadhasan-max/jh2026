@@ -5,6 +5,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 from floor import path
 
+# who works where: (x, y), which way they face, whose clothes, size
+PEOPLE = [[((.1, .28), PI, 0, 1)], [((.45, -.78), 0, 1, 1)], [((1.35, -1.0), .9, 2, 1), ((-1.45, -.35), -1.3, 3, .68)], [((.82, .0), PI / 2, 4, 1)], [((1.30, -.45), 1.2, 5, 1)]]
 FRAMES = {"1_steam": 72, "2_swap": 66, "3_let_go": 48, "4_relaid": 48, "5_today": 54}
 W2, LEN, SHAFT, SX, NM, STEPY = 7.5, 28.0, 5.3, 3.5, 6, 3.4
 rnd = random.Random(11)
@@ -159,14 +161,14 @@ def pulley(p, r, w, m, spokes=5):
         a = 2 * PI * i / spokes; p.rod((r * .14 * math.cos(a), 0, r * .14 * math.sin(a)), (r * .92 * math.cos(a), 0, r * .92 * math.sin(a)), r * .062, m)
 
 
-def worker(p, M, i, at=(0, 0), yaw=0, reach=True):
+def worker(p, M, i, at=(0, 0), yaw=0, reach=True, cap=True):
     """A plain figure in work clothes, leaning in: cap, apron, arms, boots."""
-    q = Place(); q.m = p.at((at[0], at[1], 0), (0, 0, yaw)); coat, trous, skin, apron = M["coat"][i % 4], M["trous"][i % 2], M["skin"], M["apron"]
+    q = Place(); q.m = p.at((at[0], at[1], 0), (0, 0, yaw)); coat, trous, skin, apron = M["coat"][i % 4] if cap else M["cloth"][i % 6], M["trous"][i % 2], M["skin"], M["apron"]
     for s_ in (-1, 1):
         q.lathe([(.055, 0), (.075, .06), (.062, .40), (.085, .80), (.09, .92)], (s_ * .10, .02 * s_, .04), trous, n=20); q.box((.105, .27, .09), (s_ * .10, .05, .045), M["dark"], bevel=.035)
     lean = -.20 if reach else -.05
-    t = Place(); t.m = q.at((0, 0, .90), (lean, 0, 0)); t.lathe([(.15, 0), (.165, .10), (.155, .22), (.185, .42), (.19, .50), (.12, .575), (.06, .60)], (0, 0, 0), coat, n=28); t.box((.25, .03, .52), (0, .155, .08), apron, bevel=.012); t.cyl(.052, .12, (0, .01, .62), skin, n=16)
-    t.ball(.098, (0, .025, .75), skin, 1.18); t.lathe([(.085, 0), (.122, .02), (.118, .055), (.06, .085), (.0001, .09)], (0, .0, .795), M["cap"], n=26); t.box((.15, .10, .016), (0, .125, .805), M["cap"], bevel=.007)
+    t = Place(); t.m = q.at((0, 0, .90), (lean, 0, 0)); t.lathe([(.15, 0), (.165, .10), (.155, .22), (.185, .42), (.19, .50), (.12, .575), (.06, .60)], (0, 0, 0), coat, n=28); cap and t.box((.25, .03, .52), (0, .155, .08), apron, bevel=.012); t.cyl(.052, .12, (0, .01, .62), skin, n=16)
+    t.ball(.098, (0, .025, .75), skin, 1.18); (t.lathe([(.085, 0), (.122, .02), (.118, .055), (.06, .085), (.0001, .09)], (0, .0, .795), M["cap"], n=26), t.box((.15, .10, .016), (0, .125, .805), M["cap"], bevel=.007)) if cap else t.ball(.107, (0, -.012, .768), M["hair"][i % 3], 1.12)
     for s_ in (-1, 1):
         sh = Vector((s_ * .195, .01, .49)); el = Vector((s_ * .25, .13, .24)) if reach else Vector((s_ * .235, .02, .22)); ha = Vector((s_ * .11, .40, .27)) if reach else Vector((s_ * .22, .08, -.02))
         t.ball(.066, sh, coat); t.rod(sh, el, .052, coat); t.ball(.052, el, coat); t.rod(el, ha, .044, coat); t.ball(.050, ha, skin)
@@ -194,10 +196,17 @@ def on_loop(dense, s):
 
 
 # ---- the room ---------------------------------------------------------------
+def folk():
+    """Everyday clothes, skin and hair for the present-day scenes."""
+    return dict(skin=mat("skin", "a87b5c", .6), dark=mat("dark", "14110f", .7), cap=mat("cap", "2b2723", .95), apron=mat("apron", "5b4630", .85), coat=[], trous=[mat("jean", "27323d", .95), mat("chino", "6a5c49", .95)], hair=[mat(f"hair{i}", h, .8) for i, h in enumerate(("1d1512", "4a2f1d", "7d7a76"))],
+                cloth=[mat(f"wear{i}", h, .9, bump=.2, scale=60) for i, h in enumerate(("b5533c", "36506b", "4f6b57", "c49a3f", "e2dccf", "6e4a5e"))])
+
+
 def palette(new):
     M = dict(iron=aged("iron", "24282b", "4c2a18", .85, .40, .42), iron2=aged("iron2", "2e3336", "5a3018", .85, .36, .30), pipe=aged("pipe", "3a3d3c", "6b3519", .75, .45, .62, 2.2, .4), steel=aged("steel", "a3a8aa", "6d5a45", 1.0, .20, .12, 6, .1), brass=aged("brass", "b98d45", "5a4526", 1.0, .26, .28, 6, .1), red=aged("redp", "7e1f16", "3a2016", .1, .45, .40, 7), enamel=aged("enamel", "2c4a3c", "59331d", .1, .30, .22, 8, .1),
              wood=mat("wood", "6a4c30", .7, bump=.3, scale=18, vary=.35), face=mat("face", "e8dfc8", .5), dark=mat("dark", "14110f", .7), leather=aged("leather", "5a351d", "2c1a10", 0, .50, .45, 5, .3), lace=mat("lace", "c9a878", .6), bulb=mat("bulb", "ffcf8a", .5, 0, 26, light=True), skin=mat("skin", "a87b5c", .6), cap=mat("cap", "2b2723", .95, bump=.4, scale=60), apron=mat("apron", "5b4630", .85, bump=.3, scale=30, vary=.2),
              coat=[mat(f"coat{i}", h, .92, bump=.3, scale=50) for i, h in enumerate(("3d4650", "5a4a3a", "6d6558", "433c36"))], trous=[mat("tr0", "2a2826", .95), mat("tr1", "3a332b", .95)])
+    f_ = folk(); M["cloth"], M["hair"] = f_["cloth"], f_["hair"]
     M["brick"], M["plank"] = brickwork("brick", 1.0 if not new else 1.35), boards("boards", "2a1b10", "7a5736") if not new else boards("boards", "6b4d31", "b98f62")
     return M
 
@@ -372,7 +381,7 @@ def relaid(M, frames, today, move):
         if move: ak.key(sp, "scale", 1, (0, 0, 0), "CONSTANT"); ak.key(sp, "scale", 26 + i, (.02, 1, 1)); ak.key(sp, "scale", 36 + i, (1, 1, 1))
         if today:
             before = set(bpy.data.objects); warm = mat(f"warm{i}", "ffd9a0", .5, 0, 6, light=True); PLACES[i](Place(0, 0, 0, 0, 1.0), ip, warm, people=False); objs = [o for o in bpy.data.objects if o not in before]
-            for spots, wi in ((dict(((0, (.1, .35)), (1, (.45, -.72)), (2, (1.35, -1.1)), (3, (.85, -.35)), (4, (1.35, -.5))))[i], i),): worker(Place(*spots, 0, 0), M, wi, reach=i in (0, 1))
+            for spots, yw, wi, k_ in PEOPLE[i]: worker(Place(*spots, 0, yw, k_), M, wi, reach=i in (0, 1, 3), cap=False)
             objs = [o for o in bpy.data.objects if o not in before]; e_ = bpy.data.objects.new("place", None); bpy.context.scene.collection.objects.link(e_)
             for o in objs: o.parent = e_
             e_.location, e_.rotation_euler = (x, y, 0), (0, 0, a + PI / 2 if i else 0)

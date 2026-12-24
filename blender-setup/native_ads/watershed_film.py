@@ -3,6 +3,7 @@ bpyrun watershed_film.py OUT.blend"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
+from floor_film import PEOPLE, folk, worker
 from watershed import sector, fall, water, N, R0, R1, GAP, ANG, STEP
 
 END, TOP = 288, STEP * 2 + 1.35
@@ -87,7 +88,7 @@ def build(out, res=(1920, 1080), samples=10):
     c = s.cycles; c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = 4, 2, 2, 1, 6; c.adaptive_threshold = .08; c.denoising_prefilter = "FAST"
     stone = mat("stone", "d3cbbd", .82, 0, 0, .5, 3.0, .10); white, oak, iron = mat("white", "f1ede3", .6, bump=.05, scale=20), mat("oak", "8f785b", .5, bump=.12, scale=14, vary=.18), mat("iron", "2b2c2d", .4, .6)
     model = {"main": white, "wood": oak, "metal": iron, "cloth": [mat(f"c{i}", h, .8) for i, h in enumerate(("2f3b45", "9c6a52", "4a4f4c", "6b7560", "7d4a40", "394b63"))]}
-    leaf, bark = mat("leaf", "6f8250", .5, vary=.25, scale=3), mat("bark", "6b5a48", .8, bump=.3, scale=18)
+    wear = folk(); leaf, bark = mat("leaf", "6f8250", .5, vary=.25, scale=3), mat("bark", "6b5a48", .8, bump=.3, scale=18)
     # sky: flat and dull while it is dry, a real morning once it works
     wd = bpy.data.worlds.new("sky"); s.world = wd; wd.use_nodes = True; nt = wd.node_tree; bg = nt.nodes.get("Background") or nt.nodes.new("ShaderNodeBackground"); ow = nt.nodes.get("World Output") or nt.nodes.new("ShaderNodeOutputWorld"); nt.links.new(bg.outputs[0], ow.inputs[0])
     tc, sep, ra = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ"), nt.nodes.new("ShaderNodeValToRGB"); e = ra.color_ramp.elements
@@ -131,7 +132,9 @@ def build(out, res=(1920, 1080), samples=10):
         for f, v in ((RUN + 7 + i * 8, 0), (RUN + 16 + i * 8, 5)): em.default_value = v; em.keyframe_insert("default_value", frame=f)
         def body():
             sector("s", R0, R1, a - half, a + half, -9.0, 0, stone)
-            p = Place(5.55 * math.cos(a), 5.55 * math.sin(a), 0, a + PI / 2 if i in (1, 2) else a + PI / 2 + (.5 if i == 0 else -.5 if i == 3 else PI), .92); PLACES[i](p, model, warm)
+            p = Place(5.55 * math.cos(a), 5.55 * math.sin(a), 0, a + PI / 2 if i in (1, 2) else a + PI / 2 + (.5 if i == 0 else -.5 if i == 3 else PI), .92); PLACES[i](p, model, warm, people=False)
+            for (px, py), yw, wi, k_ in PEOPLE[i]:
+                h_ = Place(); h_.m = p.at((px, py, 0), (0, 0, yw)) @ Matrix.Scale(k_, 4); worker(h_, wear, wi, reach=i in (0, 1, 3), cap=False)
         adopt(made(body), e_)
         kerbs = made(lambda: [sector("k", R0 + q, R0 + q + .12, a - half, a + half, -.1, .13, stone, bevel=.02) for q in (.02, 1.02)])
         for o in kerbs: ak.key(o, "location", LOCK - 22 + i * 3, (0, 0, -.30)); ak.key(o, "location", LOCK + i * 3, (0, 0, 0))
@@ -172,7 +175,7 @@ def build(out, res=(1920, 1080), samples=10):
     path = [  # frame, camera, aim, lens, focus, f-stop
         (1, (.72, -.92, TOP - 1.55), (-.08, .22, TOP - .25), 16, 1.5, 11), (26, (.66, -1.12, TOP - .85), (-.05, .12, TOP + .02), 17, 1.5, 11),
         (SURF, (.50, -1.30, TOP + .02), (-.05, .1, TOP + .55), 20, 1.5, 8), (50, (.62, -2.5, TOP + 1.05), (0, 0, TOP + .2), 22, 2.7, 5.6), (74, (1.7, -8.2, TOP + 2.9), (0, 0, .9), 27, 8.4, 5.6),
-        (SHIFT, (3.6, -18.5, 8.8), (.1, .2, -.2), 34, 20, 5.6), (178, (-3.5, -21, 8.4), (0, 0, -.1), 36, 21, 5.6), (216, (-13.6, -12.6, 4.6), (-.9, -.6, .7), 34, 17, 4), (247, (-9.2, -17.5, 6.0), (-.3, 0, .6), 36, 19, 5),
+        (SHIFT, (3.6, -18.5, 8.8), (.1, .2, -.2), 34, 20, 5.6), (178, (-3.5, -21, 8.4), (0, 0, -.1), 36, 21, 5.6), (214, (-11.4, -10.6, 3.7), (-1.6, -1.2, .75), 32, 13.5, 4), (245, (-7.6, -14.8, 4.9), (-.6, -.5, .7), 33, 16, 5),
         (END, (6.2, -25.2, 11.2), (.1, .3, .55), 42, 27, 5.6)]
     for f, loc, tg, lens, fd, fs in path:
         ak.key(cam, "location", f, loc); ak.key(aim, "location", f, tg); ak.key(cd, "lens", f, lens); ak.key(cd.dof, "focus_distance", f, fd); ak.key(cd.dof, "aperture_fstop", f, fs)
