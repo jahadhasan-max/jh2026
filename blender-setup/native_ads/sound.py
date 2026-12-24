@@ -8,6 +8,7 @@ T = lambda s: np.arange(int(s * SR)) / SR
 F = lambda f: (f - 1) / FPS
 U = rng.uniform
 clock = np.arange(n) / SR
+TIMES = [float(q) for q in os.environ["TIMES"].split(",")] if "TIMES" in os.environ else None        # when each line starts, for another reader (VO=folder)
 line = lambda *pts: np.interp(clock, [p[0] for p in pts], [p[1] for p in pts])
 
 
@@ -67,8 +68,9 @@ def chirp(kind=0):
 
 def voice(prefix, times, g=1.15):
     for i, at in enumerate(times):
-        with wave.open(os.path.join(here, "vo", f"{prefix}{i + 1}.wav")) as w: a = np.frombuffer(w.readframes(-1), np.int16) / 32768
-        X = np.fft.rfft(a); a = np.fft.irfft(np.pad(X, (0, len(a) + 1 - len(X))), 2 * len(a)) * 2; a = band(a, 75, None) + .22 * band(a, 3500, None)
+        with wave.open(os.path.join(os.environ.get("VO") or os.path.join(here, "vo"), f"{prefix}{i + 1}.wav")) as w: a, rate = np.frombuffer(w.readframes(-1), np.int16) / 32768, w.getframerate()
+        if rate == 24000: X = np.fft.rfft(a); a = np.fft.irfft(np.pad(X, (0, len(a) + 1 - len(X))), 2 * len(a)) * 2
+        a = band(a, 75, None) + .22 * band(a, 3500, None)
         e = np.sqrt(np.convolve(a ** 2, np.ones(480) / 480, "same") + 1e-9); a = a * (np.maximum(e, .02) / .14) ** -.38; a *= .42 / np.abs(a).max(); j = int(at * SR); a = a[:n - j]; vo[j:j + len(a)] += a * g
 
 
@@ -97,7 +99,7 @@ def watershed():
     while t < DUR - .3: put(drop(), t, U(.035, .12) * np.interp(t, clock[::480], grow[::480]), U(-1, 1), .35); t += rng.exponential(1 / (8 + 78 * np.interp(t, clock[::480], grow[::480])))
     leaves = line((8.9, 0), (10.4, 1), (card, .8), (14.4, .25), (DUR, 0)) * (.6 + .4 * np.sin(2 * np.pi * .42 * clock) ** 2); bed(2300, 8800, leaves, .013, .1, 2)
     for t in (8.95, 9.4, 9.7, 10.2, 10.6, 11.0, 11.4, 11.8, 12.5, 13.2, 14.0, 14.5): put(chirp(), t + U(-.08, .08), U(.04, .085), U(-.9, .9), .7)
-    voice("w", (2.1, 7.0, 12.1, 13.85))
+    voice("w", TIMES or (2.1, 7.0, 12.1, 13.85))
 
 
 def floor():
@@ -143,7 +145,7 @@ def floor():
     for t, z, p, g in ((10.2, .34, .55, .06), (10.42, .30, .6, .045), (10.7, .55, -.4, .05), (11.05, .28, .5, .05), (11.18, .33, .55, .035), (11.6, .6, -.5, .045), (12.9, .3, .4, .025)): put(clink(z), t, g, p, .6)
     for t in (10.3, 10.7, 11.1, 11.5): put(swell(.30, 900, 5200, .55, 2), t, .055, .75, .3)
     put(thud(110, .3, 18, .8), 11.72, .16, -.15, .4)
-    voice("f", (.3, 3.12, 6.35, 10.15, 12.12, 13.9), 1.2)
+    voice("f", TIMES or (.3, 3.12, 6.35, 10.15, 12.12, 13.9), 1.2)
 
 
 dict(watershed=watershed, floor=floor)[sys.argv[1]]()
